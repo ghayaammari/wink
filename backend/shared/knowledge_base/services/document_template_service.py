@@ -53,6 +53,7 @@ def upsert_section(
     document_type: str,
     code_section: str,
     ordre: int,
+    article_reference: str | None = None,
     comportement_section: str,
     obligatoire: bool,
     reference_type: str | None = None,
@@ -89,6 +90,10 @@ def upsert_section(
         titre_affiche=titre_affiche,
         explication=explication,
     )
+    # Les seeds historiques n'envoient pas encore ce paramètre : ne pas
+    # remettre à NULL une valeur renseignée par le backfill lors d'un reseed.
+    if article_reference is not None:
+        values["article_reference"] = article_reference
     if existing is not None:
         for key, value in values.items():
             setattr(existing, key, value)
@@ -99,3 +104,58 @@ def upsert_section(
     db.add(row)
     db.flush()
     return row
+
+
+def backfill_article_references(
+    db: Session,
+    *,
+    document_type: str,
+    sections: list[dict],
+    dry_run: bool = False,
+) -> dict[str, object]:
+    """Renseigne `article_reference` depuis les squelettes JSON ciblés.
+
+    Le service ne commit pas : les deux scripts d'appelement décident de la
+    transaction. Il ne crée ni ne supprime aucune ligne de document_templates.
+    """
+    rows = (
+        db.query(DocumentTemplate)
+        .filter(DocumentTemplate.document_type == document_type)
+        .all()
+    )
+    by_code = {row.code_section: row for row in rows}
+    stats: dict[str, object] = {
+        "lus": 0,
+        "mis_a_jour": 0,
+        "deja_remplis": 0,
+        "sans_article": 0,
+        "introuvables": 0,
+    }
+    missing_codes: list[str] = []
+
+    for section in sections:
+        stats["lus"] = int(stats["lus"]) + 1
+        code_section = section.get("code_section")
+        article = section.get("article")
+        if not code_section or article is None or str(article).strip() == "":
+            stats["sans_article"] = int(stats["sans_article"]) + 1
+            continue
+
+        row = by_code.get(code_section)
+        if row is None:
+            stats["introuvables"] = int(stats["introuvables"]) + 1
+            missing_codes.append(code_section)
+            continue
+
+        reference = str(article).strip()
+        if row.article_reference == reference:
+            stats["deja_remplis"] = int(stats["deja_remplis"]) + 1
+        else:
+            stats["mis_a_jour"] = int(stats["mis_a_jour"]) + 1
+            if not dry_run:
+                row.article_reference = reference
+
+    if not dry_run:
+        db.flush()
+    stats["codes_introuvables"] = missing_codes
+    return stats

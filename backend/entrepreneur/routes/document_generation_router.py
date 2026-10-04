@@ -153,6 +153,33 @@ def go_back(
         raise _handle_error(exc)
 
 
+@router.post("/{project_id}/document-generation/{document_type}/abandon", response_model=SectionStateRead)
+def abandon(
+    project_id: UUID,
+    document_type: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SectionStateRead:
+    """Supprime la session de redaction en cours et repart d'une session neuve.
+
+    Distinct de `restart` (24/09/2026), qui vide les reponses mais garde la
+    ligne de session : la difference se voit dans l'identite de la session et
+    dans l'historique du copilot, qui y est rattache.
+
+    Le bouton est accessible DANS le parcours, pas seulement a la validation
+    finale comme celui de `restart` : c'etait le blocage signale. Un
+    utilisateur qui a commence a rediger doit pouvoir abandonner avant meme
+    d'avoir produit quoi que ce soit.
+
+    Un document deja genere n'est PAS touche : il reste dans le coffre-fort.
+    Abandonner une redaction n'annule pas un acte deja accompli.
+    """
+    try:
+        return service.abandonner_session(db, current_user, project_id, document_type)
+    except (ProjectError, DocumentGenerationError) as exc:
+        raise _handle_error(exc)
+
+
 @router.post("/{project_id}/document-generation/{document_type}/restart", response_model=SectionStateRead)
 def restart(
     project_id: UUID,
@@ -515,10 +542,14 @@ def finalize(
     # Document n'a pas de relationship ORM vers sa version courante (seulement
     # current_version_id, voir models/document.py — FK circulaire, use_alter) :
     # une requête explicite plutôt qu'un attribut qui n'existe pas sur le modèle.
+    # `secure_url` n'est volontairement PAS renvoyé : URL de livraison CDN
+    # Cloudinary, bloquée en 401 par le réglage "Restricted media types" sur les
+    # PDF. Le frontend relit le fichier par
+    # `GET /projects/{id}/documents/{document_id}/download` (voir
+    # GeneratedDocumentRead et document_vault_service.get_document_download).
     version = db.get(DocumentVersion, document.current_version_id)
     return GeneratedDocumentRead(
         document_id=document.id,
         document_type=document.document_type,
-        secure_url=version.secure_url if version else "",
         original_filename=version.original_filename if version else "",
     )

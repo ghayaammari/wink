@@ -29,8 +29,32 @@ interface PacteSectionFormV2Props {
  * ("◀") ou du texte seul pour les actions.
  */
 
-function inputVariables(clause: ClauseCandidateRead): ClauseCandidateRead["variables_requises"] {
-  return clause.variables_requises.filter((v) => v.type !== "reference_croisee")
+/** Une variable conditionnelle (`depend_de_variable`) n'a de sens que si la
+ * variable dont elle dépend vaut une des valeurs de `depend_de_valeurs`.
+ *
+ * Règle volontairement IDENTIQUE à `_variable_applicable` côté backend
+ * (document_generation_service.py l. 1038-1041) — deux implémentations
+ * divergentes donneraient un champ affiché puis ignoré, exactement le défaut
+ * qu'on corrige. Conséquence assumée : tant que le `choix` parent n'est pas
+ * renseigné, le champ conditionnel reste masqué (le backend le juge
+ * inapplicable dans ce cas aussi).
+ *
+ * La valeur déjà saisie n'est PAS effacée quand le champ se masque : si
+ * l'utilisateur revient sur l'option qui la rend pertinente, il la retrouve.
+ * Le backend ignore de toute façon une valeur inapplicable. */
+function variableEstApplicable(v: ClauseCandidateRead["variables_requises"][number], valeurs: Record<string, string>): boolean {
+  const dependDe = v.depend_de_variable
+  if (!dependDe) return true
+  return (v.depend_de_valeurs ?? []).includes(valeurs[dependDe] ?? "")
+}
+
+function inputVariables(
+  clause: ClauseCandidateRead,
+  valeurs: Record<string, string>,
+): ClauseCandidateRead["variables_requises"] {
+  return clause.variables_requises.filter(
+    (v) => v.type !== "reference_croisee" && variableEstApplicable(v, valeurs),
+  )
 }
 
 /** Sous-ensemble RÉELLEMENT saisi par l'utilisateur — exclut aussi les types
@@ -39,9 +63,16 @@ function inputVariables(clause: ClauseCandidateRead): ClauseCandidateRead["varia
  * au sens où l'utilisateur devrait les remplir. Une donnée source absente
  * (ProjectLegalProfile incomplet) affiche "(non renseigné)" mais ne bloque
  * jamais "Valider cette section" — décision actée le 24/09/2026 : cohérent
- * avec le reste de l'app (placeholder visible plutôt que blocage). */
-function editableVariables(clause: ClauseCandidateRead): ClauseCandidateRead["variables_requises"] {
-  return inputVariables(clause).filter((v) => !v.type.startsWith("auto_"))
+ * avec le reste de l'app (placeholder visible plutôt que blocage).
+ *
+ * Les variables conditionnelles inapplicables sont déjà exclues par
+ * `inputVariables` — sans cela `missingRequired` bloquerait "Valider" sur un
+ * champ invisible. */
+function editableVariables(
+  clause: ClauseCandidateRead,
+  valeurs: Record<string, string>,
+): ClauseCandidateRead["variables_requises"] {
+  return inputVariables(clause, valeurs).filter((v) => !v.type.startsWith("auto_"))
 }
 
 function ClauseVariableForm({
@@ -53,7 +84,7 @@ function ClauseVariableForm({
   valeurs: Record<string, string>
   onChange: (nom: string, value: string) => void
 }) {
-  const variables = inputVariables(clause)
+  const variables = inputVariables(clause, valeurs)
   if (variables.length === 0) {
     // 24/09/2026 : avant, cette clause ne rendait RIEN ici (juste le titre +
     // le bouton "Valider" plus haut/bas dans le formulaire) — l'utilisateur
@@ -156,7 +187,7 @@ export default function PacteSectionFormV2({
   }
 
   function missingRequired(clause: ClauseCandidateRead): boolean {
-    return editableVariables(clause).some((v) => !valeurs[v.nom]?.trim())
+    return editableVariables(clause, valeurs).some((v) => !valeurs[v.nom]?.trim())
   }
 
   const isOptional =

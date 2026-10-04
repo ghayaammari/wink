@@ -139,6 +139,33 @@ contract_agent:
     max_retries: 3
     temperature: 0.3
 
+contract_agent_v2:
+  # Explication d'une clause pour le Contract Agent unifié (Pacte + Statuts).
+  clause_explanation:
+    provider: groq
+    model: openai/gpt-oss-120b
+    max_retries: 3
+    temperature: 0.3
+
+  # Explication d'un article du document, pas d'un texte du Code civil.
+  document_article_explanation:
+    provider: groq
+    model: openai/gpt-oss-120b
+    max_retries: 3
+    temperature: 0.3
+
+  # Boucle de tool-calling du ContractAgent unifié.
+  conversation:
+    provider: groq
+    model: openai/gpt-oss-120b
+    temperature: 0.2
+
+  # Redaction finale : aucun tool, uniquement la question et les faits lisibles.
+  final:
+    provider: groq
+    model: openai/gpt-oss-120b
+    temperature: 0.3
+
 rgpd_text_structuration:
   relevance_filter:
     provider: groq

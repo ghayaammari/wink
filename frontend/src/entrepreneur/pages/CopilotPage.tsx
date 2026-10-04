@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ApiError } from "../../shared/api/authApi"
 import { useAuth } from "../../shared/context/AuthContext"
 import { downloadAiActReport } from "../api/aiActApi"
-import { sendCopilotMessage, type DomaineRedirection, type RapportDomaine } from "../api/copilotApi"
-import { getMyProject } from "../api/projectApi"
+import { type CopilotMessageContext, type DomaineRedirection, type RapportDomaine } from "../api/copilotApi"
 import { downloadRgpdReport } from "../api/rgpdApi"
 import { downloadFintechGapAnalysisReport, downloadHealthtechGapAnalysisReport } from "../api/sectorApi"
 import { useCopilot, type CopilotDisplayMessage } from "../context/CopilotContext"
@@ -84,11 +82,16 @@ function ICON_CHECK() {
 export default function CopilotPage() {
   const { accessToken } = useAuth()
   const navigate = useNavigate()
-  const { messages, appendMessage, setMessages, ensureActiveConversation, refreshConversations } = useCopilot()
-  const [projectId, setProjectId] = useState<string | null>(null)
+  const {
+    projectId,
+    messages,
+    conversationsError,
+    isSending,
+    sendError,
+    clearSendError,
+    sendMessage,
+  } = useCopilot()
   const [draft, setDraft] = useState("")
-  const [isSending, setIsSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [editDraft, setEditDraft] = useState("")
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
@@ -97,54 +100,27 @@ export default function CopilotPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!accessToken || projectId) return
-    getMyProject(accessToken)
-      .then((project) => setProjectId(project?.id ?? null))
-      .catch(() => setError("Impossible de charger ton projet."))
-  }, [accessToken, projectId])
-
-  useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
   }, [messages, isSending])
 
-  // Coeur partage par l'envoi normal et l'edition+renvoi : `historiqueLocal`
-  // est ce qu'on affiche immediatement (optimiste), `tronquerA` dit au
-  // backend jusqu'ou garder l'historique deja persiste avant d'y ajouter ce
-  // nouveau message (voir sendCopilotMessage).
-  async function envoyerConversation(historiqueLocal: CopilotDisplayMessage[], contenu: string, tronquerA?: number) {
-    if (!accessToken || !projectId || isSending) return
-    setMessages([...historiqueLocal, { role: "user", content: contenu }])
-    setIsSending(true)
-    setError(null)
-
-    try {
-      const conversationId = await ensureActiveConversation()
-      if (!conversationId) throw new Error("Aucune conversation active.")
-      const result = await sendCopilotMessage(accessToken, projectId, conversationId, contenu, tronquerA)
-      appendMessage({
-        role: "assistant",
-        content: result.reponse,
-        rediriger_vers: result.rediriger_vers,
-        ancrage_verifie: result.ancrage_verifie,
-      })
-      // Le premier message peut avoir donne son titre a la conversation
-      // cote backend (voir _generer_titre) -- rafraichit la liste partagee
-      // (Sidebar) pour qu'elle ne reste pas bloquee sur "Nouvelle conversation".
-      await refreshConversations()
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? "Le copilot n'a pas pu répondre, réessaie dans quelques instants."
-          : "Une erreur est survenue.",
-      )
-    } finally {
-      setIsSending(false)
-    }
+  // L'envoi, l'historique optimiste, les sources et le rafraîchissement de la
+  // conversation sont centralisés dans CopilotContext. Cette page ne fait
+  // plus qu'un appel à `sendMessage` ; `historiqueLocal` sert uniquement à
+  // conserver le comportement Claude lors d'une édition avec troncature.
+  async function envoyerConversation(
+    historiqueLocal: CopilotDisplayMessage[],
+    contenu: string,
+    tronquerA?: number,
+    context?: CopilotMessageContext,
+  ) {
+    if (!projectId) return
+    await sendMessage(contenu, { baseMessages: historiqueLocal, tronquerA, context })
   }
 
   async function handleSend() {
     const content = draft.trim()
     if (!content) return
+    clearSendError()
     setDraft("")
     await envoyerConversation(messages, content)
   }
@@ -152,11 +128,12 @@ export default function CopilotPage() {
   async function handleEditResend(index: number) {
     const content = editDraft.trim()
     if (!content) return
+    clearSendError()
     setEditingIndex(null)
     // Tronque a ce message (lui et tout ce qui suit disparaissent, y
     // compris cote backend via tronquerA) avant de renvoyer la version
     // editee -- comportement d'edition de Claude.
-    await envoyerConversation(messages.slice(0, index), content, index)
+    await envoyerConversation(messages.slice(0, index), content, index, messages[index]?.context ?? {})
   }
 
   async function handleCopy(index: number, content: string) {
@@ -315,7 +292,9 @@ export default function CopilotPage() {
           </div>
         </div>
 
-        {(error || downloadError) && <p className="px-4 pb-2 text-xs text-red-600">{error ?? downloadError}</p>}
+        {(sendError || conversationsError || downloadError) && (
+          <p className="px-4 pb-2 text-xs text-red-600">{sendError ?? conversationsError ?? downloadError}</p>
+        )}
 
         <div className="flex items-center gap-2 border-t border-gray-200 p-3">
           <input

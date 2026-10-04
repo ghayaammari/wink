@@ -69,12 +69,23 @@ export type VariableType =
  * `options` n'est présent que pour `type: "choix"`. `reference_croisee` n'est
  * JAMAIS affichée à l'utilisateur — résolue côté backend depuis une autre
  * section (voir document_generation_service.py) — le composant de formulaire
- * doit la filtrer avant de rendre les champs. */
+ * doit la filtrer avant de rendre les champs.
+ *
+ * `depend_de_variable` / `depend_de_valeurs` (27/09/2026) : variable
+ * CONDITIONNELLE — n'a de sens que si la variable `depend_de_variable` vaut
+ * l'une des valeurs de `depend_de_valeurs`. Le backend les filtre déjà
+ * (`_variable_applicable`, document_generation_service.py l. 1027-1041) ; sans
+ * filtre équivalent côté frontend, le champ s'affichait même quand l'option
+ * retenue rendait la saisie inutile, et la valeur saisie était silencieusement
+ * ignorée à la génération (constaté sur 4 variables du pacte, aucune côté
+ * statuts au même moment). Absents sur la quasi-totalité des variables. */
 export interface ClauseVariable {
   nom: string
   type: VariableType
   libelle: string
   options?: string[]
+  depend_de_variable?: string
+  depend_de_valeurs?: string[]
 }
 
 /** Reflète `ClauseCandidateRead` côté backend. `sous_candidats` : rempli
@@ -181,7 +192,6 @@ export interface DocumentGenerationSessionRead {
 export interface GeneratedDocumentRead {
   document_id: string
   document_type: string
-  secure_url: string
   original_filename: string
 }
 
@@ -444,6 +454,26 @@ export function goToPreviousSection(
   return request<SectionStateRead>(
     accessToken,
     `/projects/${projectId}/document-generation/${documentType}/back`,
+    { method: "POST" },
+  )
+}
+
+/** Supprime la session de redaction en cours -- PAS `restart`.
+ *
+ *  La difference se voit dans la base : `restart` vide les reponses et garde la
+ *  ligne de session (meme `id`, meme `created_at`, meme conversation de copilot
+ * rattachee) ; `abandon` la supprime, donc `get_or_create_session` en cree une
+ *  neuve au prochain appel.
+ *
+ *  Un document deja genere n'est PAS touche : il reste dans le coffre-fort. */
+export function abandonDocumentGeneration(
+  accessToken: string,
+  projectId: string,
+  documentType: DocumentGenerationDocumentType,
+): Promise<SectionStateRead> {
+  return request<SectionStateRead>(
+    accessToken,
+    `/projects/${projectId}/document-generation/${documentType}/abandon`,
     { method: "POST" },
   )
 }

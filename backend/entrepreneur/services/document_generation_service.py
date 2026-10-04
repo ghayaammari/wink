@@ -772,6 +772,77 @@ def restart_session(db: Session, user: User, project_id, document_type: str) -> 
     return get_current_section_state(db, user, project_id, document_type)
 
 
+def abandonner_session(db: Session, user: User, project_id, document_type: str) -> dict[str, Any]:
+    """SUPPRIME la session de redaction et repart d'une session neuve (28/09/2026).
+
+    ## Le probleme que ca resout
+
+    `restart_session` vide les reponses mais **conserve la session**. Donc l'id,
+    le `created_at` et l'historique de cette session restent ceux de la premiere
+    redaction : deux redactions successives partagent la meme ligne, et rien ne
+    dit qu'un recommencement a eu lieu. Sur la conversation du copilot, qui
+    reference `document_generation_session_id`, c'est la meme conversation qui
+    repart.
+
+    Et surtout : `restart_session` n'etait atteignable que depuis l'ecran de
+    **validation finale** -- le bouton est rendu sous la condition
+    `currentSection.document_deja_genere`. Un utilisateur qui a commence a
+    rediger et qui veut abandonner, **avant** d'avoir genere quoi que ce soit,
+    n'avait aucune sortie : il etait bloque dans sa session. C'est le defaut
+    signale, et il est reel.
+
+    ## Pourquoi supprimer est sans risque ici
+
+    Trois verifications faites sur le schema avant d'ecrire cette fonction :
+
+    | Ce qui reference la session | Effet de la suppression |
+    |---|---|
+    | `document_generation_variable_values` | **aucun lien** : l'instantane fige est indexe par `document_version_id`, donc les documents deja generes survivent intacts |
+    | `documents` / `document_versions` | **aucun lien** : c'est la session qui pointe vers le document, pas l'inverse |
+    | `project_copilot_conversations.document_generation_session_id` | `ondelete="SET NULL"` : la conversation survit, simplement detachee |
+
+    Donc supprimer la session ne fait perdre **aucun document deja depose**. Elle
+    ne perd que les reponses du questionnaire en cours, ce qui est exactement ce
+    que « annuler la redaction » veut dire.
+
+    ## Pourquoi pas `restart_session`
+
+    Parce que « recommencer » et « annuler » ne sont pas le meme geste. Le
+    premier garde la ligne et son historique ; le second veut que l'utilisateur
+    reparte d'une redaction **vierge**, et qu'on puisse le voir. Une session
+    supprimee est absente de la base ; une session redemarree est une session
+    qui a menti sur son propre debut.
+
+    ## Le document deja genere reste
+
+    Si l'utilisateur abandonne alors qu'un document existe, ce document reste
+    dans le coffre-fort : c'est un acte deja accompli, pas une ebauche. La
+    session et le document sont deux choses distinctes, et « annuler la
+    redaction » ne dit rien du document. Le frontend doit le dire dans sa
+    confirmation.
+    """
+    project = get_owned_project(db, user, project_id)
+    session = (
+        db.query(DocumentGenerationSession)
+        .filter(
+            DocumentGenerationSession.project_id == project.id,
+            DocumentGenerationSession.document_type == document_type,
+        )
+        .first()
+    )
+    if session is None:
+        # Rien a annuler. On ne leve pas : l'etat voulu -- aucune session --
+        # est deja atteint, et le frontend n'a rien a faire dans ce cas.
+        return get_current_section_state(db, user, project_id, document_type)
+
+    db.delete(session)
+    db.flush()
+    # `get_or_create_session` recree immediatement une session neuve, vide, a la
+    # premiere section : l'utilisateur atterrit donc sur le parcours vierge plutot
+    # que sur une section vide sans contexte.
+    return get_current_section_state(db, user, project_id, document_type)
+
+
 def rouvrir_section(db: Session, user: User, project_id, document_type: str, code_section: str) -> dict[str, Any]:
     """Rouvre UNE section depuis la vérification finale (« Corriger → »,
     24/09/2026), sans refaire tout le parcours.

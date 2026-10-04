@@ -13,6 +13,8 @@ import {
   type DocumentVersionRead,
 } from "../api/documentVaultApi"
 import DocumentPreviewModal from "../components/DocumentPreviewModal"
+import DocumentAuditPanel from "../components/DocumentAuditPanel"
+import { getAuditableDocumentTypes } from "../api/documentAuditApi"
 import { triggerBlobDownload } from "../utils/blobDownload"
 import type { MyProjectOutletContext } from "./MyProjectLayout"
 
@@ -95,8 +97,28 @@ function DownloadIcon({ className }: { className?: string }) {
   )
 }
 
-function ChevronIcon({ className }: { className?: string }) {
+/** Icône du bouton d'analyse : un bouclier. Distincte de l'aperçu et du
+ *  téléchargement, qui sont les deux autres actions de la ligne. */
+function ShieldIcon({ className }: { className?: string }) {
   return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M10 2.5 4 4.8v4.4c0 3.6 2.4 6.9 6 8.3 3.6-1.4 6-4.7 6-8.3V4.8L10 2.5Z"
+      />
+    </svg>
+  )
+}
+
+function ChevronIcon({ className }: { className?: string }) {  return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={className}>
       <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
     </svg>
@@ -156,6 +178,25 @@ export default function DocumentVaultPage() {
 
   // Document dont l'aperçu est ouvert en popup — null quand la popup est fermée.
   const [previewDoc, setPreviewDoc] = useState<DocumentVaultItemRead | null>(null)
+
+  // Document dont le rapport d'analyse est ouvert. Un seul à la fois, comme
+  // l'aperçu : deux rapports superposés ne se lisent pas.
+  const [auditDoc, setAuditDoc] = useState<DocumentVaultItemRead | null>(null)
+
+  // Types que l'audit couvre, venus du moteur. Tant qu'on ne sait pas, on
+  // n'affiche aucun bouton : proposer « Analyser » sur un type sans contrôle
+  // mènerait à un « aucun contrôle défini », ce qui est un cul-de-sac et pas
+  // une information.
+  const [typesAnalysables, setTypesAnalysables] = useState<string[] | null>(null)
+
+  useEffect(() => {
+    if (!accessToken) return
+    getAuditableDocumentTypes(accessToken)
+      .then(setTypesAnalysables)
+      // En cas d'échec, aucun bouton : mieux vaut l'absence de l'action qu'une
+      // action qui mène à une page d'explication.
+      .catch(() => setTypesAnalysables([]))
+  }, [accessToken])
 
   useEffect(() => {
     if (!accessToken) return
@@ -282,6 +323,18 @@ export default function DocumentVaultPage() {
                       </button>
 
                       <div className="flex shrink-0 items-center gap-2">
+                        {typesAnalysables?.includes(doc.document_type) && (
+                          <button
+                            type="button"
+                            onClick={() => setAuditDoc(doc)}
+                            title="Analyser ce document"
+                            className="flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 text-xs font-medium text-gray-500 transition hover:border-indigo-300 hover:text-indigo-600"
+                          >
+                            <ShieldIcon className="h-4 w-4" />
+                            <span className="hidden sm:inline">Analyser</span>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           onClick={() => handleDownload(doc)}
@@ -377,6 +430,15 @@ export default function DocumentVaultPage() {
           filename={previewDoc.original_filename ?? "document"}
           accessToken={accessToken}
           onClose={() => setPreviewDoc(null)}
+        />
+      )}
+
+      {auditDoc && accessToken && (
+        <DocumentAuditPanel
+          accessToken={accessToken}
+          projectId={project.id}
+          documentId={auditDoc.id}
+          onClose={() => setAuditDoc(null)}
         />
       )}
     </div>

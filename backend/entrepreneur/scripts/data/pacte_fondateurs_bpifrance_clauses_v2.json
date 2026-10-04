@@ -71,7 +71,7 @@
       },
       {
         "nom": "numero_article_statuts",
-        "type": "nombre_ordinal",
+        "type": "nombre",
         "libelle": "numéro d'article des statuts"
       },
       {
@@ -93,7 +93,7 @@
       },
       {
         "nom": "delai_sortie_annees",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "délai de sortie en années"
       }
     ],
@@ -171,7 +171,7 @@
       },
       {
         "nom": "numero_article_statuts",
-        "type": "nombre_ordinal",
+        "type": "nombre",
         "libelle": "numéro d'article des statuts"
       }
     ],
@@ -255,7 +255,7 @@
       },
       {
         "nom": "date_limite_justification_annuelle",
-        "type": "texte",
+        "type": "date",
         "libelle": "date limite de justification annuelle"
       }
     ],
@@ -328,7 +328,7 @@
     "variables_requises": [
       {
         "nom": "duree",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée"
       }
     ],
@@ -343,7 +343,7 @@
     "variables_requises": [
       {
         "nom": "duree",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée"
       }
     ],
@@ -373,7 +373,7 @@
       },
       {
         "nom": "duree_maximale_inalienabilite",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée maximale"
       }
     ],
@@ -397,7 +397,7 @@
     "variables_requises": [
       {
         "nom": "duree_limitation_participations",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée de limitation des participations"
       }
     ],
@@ -1024,7 +1024,7 @@
     "variables_requises": [
       {
         "nom": "duree_horizon_sortie_investisseurs",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "nombre d'années avant l'objectif de sortie des Investisseurs"
       },
       {
@@ -1083,7 +1083,7 @@
     "variables_requises": [
       {
         "nom": "duree_horizon_sortie_investisseurs",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "nombre d'années avant l'objectif de sortie des Investisseurs"
       },
       {
@@ -1277,27 +1277,27 @@
     "article": 7,
     "titre_clause": "7.4 Clause de liquidité",
     "description_clause": "Organise la recherche d'une solution de sortie (cession, IPO, opération financière) dans un horizon de temps déterminé.",
-    "texte_clause": "7.4.1. Les Parties conviennent de leur objectif commun de trouver une solution de liquidité de leur Investissement dans la Société à un horizon de (durée minimale) à (durée maximale) ans à compter de la date des présentes, sous la forme notamment (« Evènement de Liquidité ») :\n\n-  Soit du Transfert des Titres détenus par les Associés Investisseurs\n\n-  Soit du Transfert de l'intégralité du capital de la Société ;\n\n-  Soit d'une opération financière avec ou sans effet de levier ;\n\n-  Soit d'une introduction en bourse sur un marché réglementé ou non.\n\n7.4.2. En conséquence, la Majorité des Associés Investisseurs pourra, à tout moment, à compter du (Xème anniversaire) anniversaire de la date des présentes, demander qu'une réunion entre les Associés soit organisée, dans un délai maximum de trente (30) jours, dans le but d'étudier les perspectives et les moyens les mieux appropriés pour trouver des conditions optimales de sortie de la Société par les Associés le souhaitant.\n\n7.4.3. A défaut d'Evénement de Liquidité intervenu au plus tard le (Xème anniversaire -- rappel) anniversaire de la date des présentes, les Parties et la Société, en tant que de besoin, donnent tous pouvoirs à la Majorité des Investisseurs, qui l'accepte, aux fins, si elle le souhaite, de confier un mandat à une banque d'affaires ou à un autre intermédiaire financier de bonne réputation nationale ou internationale en vue d'aboutir à un Evènement de Liquidité.\n\n7.4.4. L'identité de l'intermédiaire sera déterminée par la Majorité des Associés Investisseurs.\n\n7.4.5. Les Parties s'engagent à coopérer avec l'intermédiaire afin de lui permettre de mener à bien sa mission dans les meilleures conditions et de susciter des offres au meilleur prix et d'offrir ainsi une liquidité acceptable aux Associés Investisseurs.",
+    "texte_clause": "7.4.1. Les Parties conviennent de leur objectif commun de trouver une solution de liquidité de leur Investissement dans la Société à un horizon de (durée minimale) à (durée maximale) ans à compter de la date des présentes, sous la forme notamment (« Evènement de Liquidité ») :\n\n-  Soit du Transfert des Titres détenus par les Associés Investisseurs\n\n-  Soit du Transfert de l'intégralité du capital de la Société ;\n\n-  Soit d'une opération financière avec ou sans effet de levier ;\n\n-  Soit d'une introduction en bourse sur un marché réglementé ou non.\n\n7.4.2. En conséquence, la Majorité des Associés Investisseurs pourra, à tout moment, à compter du (X)ème anniversaire de la date des présentes, demander qu'une réunion entre les Associés soit organisée, dans un délai maximum de trente (30) jours, dans le but d'étudier les perspectives et les moyens les mieux appropriés pour trouver des conditions optimales de sortie de la Société par les Associés le souhaitant.\n\n7.4.3. A défaut d'Evénement de Liquidité intervenu au plus tard le (Y)ème anniversaire de rappel de la date des présentes, les Parties et la Société, en tant que de besoin, donnent tous pouvoirs à la Majorité des Investisseurs, qui l'accepte, aux fins, si elle le souhaite, de confier un mandat à une banque d'affaires ou à un autre intermédiaire financier de bonne réputation nationale ou internationale en vue d'aboutir à un Evènement de Liquidité.\n\n7.4.4. L'identité de l'intermédiaire sera déterminée par la Majorité des Associés Investisseurs.\n\n7.4.5. Les Parties s'engagent à coopérer avec l'intermédiaire afin de lui permettre de mener à bien sa mission dans les meilleures conditions et de susciter des offres au meilleur prix et d'offrir ainsi une liquidité acceptable aux Associés Investisseurs.",
     "variables_requises": [
       {
         "nom": "duree_horizon_liquidite_min",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée minimale"
       },
       {
         "nom": "duree_horizon_liquidite_max",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée maximale"
       },
       {
         "nom": "ordinal_anniversaire_reunion_investisseurs",
-        "type": "nombre_ordinal",
-        "libelle": "Xème anniversaire"
+        "type": "nombre",
+        "libelle": "X"
       },
       {
         "nom": "ordinal_anniversaire_reunion_investisseurs_rappel",
-        "type": "nombre_ordinal",
-        "libelle": "Xème anniversaire -- rappel"
+        "type": "nombre",
+        "libelle": "Y"
       }
     ],
     "sous_variantes_candidates": null
@@ -1325,7 +1325,7 @@
       {
         "nom": "seuil_pourcentage",
         "type": "nombre",
-        "libelle": null,
+        "libelle": "seuil en % des bénéfices",
         "depend_de_variable": "regle_distribution",
         "depend_de_valeurs": [
           "pourcentage minimum"
@@ -1333,7 +1333,7 @@
       },
       {
         "nom": "duree_besoins_previsionnels_tresorerie",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée"
       }
     ],
@@ -1362,7 +1362,7 @@
       {
         "nom": "seuil_droit_veto_pourcentage",
         "type": "nombre",
-        "libelle": null,
+        "libelle": "seuil de détention, en %",
         "depend_de_variable": "condition_droit_veto",
         "depend_de_valeurs": [
           "seuil minimum de détention"
@@ -1380,7 +1380,7 @@
       },
       {
         "nom": "duree_preavis_resiliation_contrats",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "préavis maximum de résiliation sans veto"
       },
       {
@@ -1426,7 +1426,7 @@
       },
       {
         "nom": "duree_mandat_membres_organe",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée du mandat des membres"
       },
       {
@@ -1499,7 +1499,7 @@
       {
         "nom": "seuil_majorite_commune_renforcee",
         "type": "nombre",
-        "libelle": null,
+        "libelle": "seuil renforcé, en %",
         "depend_de_variable": "regle_majorite_commune",
         "depend_de_valeurs": [
           "renforcée"
@@ -1538,7 +1538,7 @@
       {
         "nom": "seuil_majorite_generale_renforcee",
         "type": "nombre",
-        "libelle": null,
+        "libelle": "seuil renforcé, en %",
         "depend_de_variable": "regle_majorite_generale",
         "depend_de_valeurs": [
           "renforcée"
@@ -1609,7 +1609,7 @@
     "variables_requises": [
       {
         "nom": "duree_non_debauchage",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée de non-débauchage après sortie"
       }
     ],
@@ -1624,7 +1624,7 @@
     "variables_requises": [
       {
         "nom": "duree_protection_pi_apres_sortie",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée de protection après sortie -- propriété intellectuelle"
       }
     ],
@@ -1635,12 +1635,12 @@
     "article": 9,
     "titre_clause": "9.5.1 Promesse de vente irrévocable (« PROMESSE LEAVER »)",
     "description_clause": "En cas de départ d'un fondateur, engage ce dernier à céder ses titres aux autres fondateurs selon les modalités prévues par le pacte.",
-    "texte_clause": "9.5. Promesse irrévocable de vente en cas de départ d’un Associé (« PROMESSE LEAVER »)\n\n9.5.1. Promesse de vente irrévocable\n\nLa survenance d’un Motif Fautif et/ou le Départ d’un Associé (pour les besoins du présent Article, l’« Associé Sortant ») entraînera de facto l’obligation de l’Associé Sortant de procéder à la cession de l’intégralité de ses Titres de la Société au profit des Associés Fondateurs (pour les besoins du présent Article, les « Bénéficiaires »), à première demande de leur part (la « Promesse de Vente »).\n\nPour les besoins du présent article :\n\nDépart Fautif : désigne la cessation des fonctions de mandataire social ou des fonctions salariées exercées par un Associé Fondateur au sein de la Société ou d’une Filiale et résultant de :\n\n(i) la démission (ou l’abandon de poste) intervenant préalablement au (Xème anniversaire) anniversaire de la date des présentes, sauf (a) avec l’accord préalable et écrit du (organe compétent pour la gouvernance), ou (ii) résultant du décès, de l’Incapacité ou de l’Invalidité de l’Associé Fondateur ;\n\n(ii) le licenciement ou la révocation pour « faute grave » ou « faute lourde » au sens de la jurisprudence de la Chambre sociale de la Cour de cassation ;\n\n(iii) le départ à la retraite anticipée sans l’accord préalable et écrit du (organe compétent pour la gouvernance) ;\n\n(iv) la rupture conventionnelle du contrat de travail sans l’accord préalable et écrit du (organe compétent pour la gouvernance)\n\nDépart Non Fautif : désigne toute cessation des fonctions de mandataire social ou des fonctions salariées exercées par un Associé Fondateur au sein de la Société ou d’une Filiale qui ne serait pas constitutive d’un Départ Fautif\n\nSi les Bénéficiaires souhaitent bénéficier de la Promesse de Vente de l’Associé Sortant, ils devront le lui notifier par lettre recommandée avec avis de réception dans le délai de (délai de notification de l’exercice de la Promesse de Vente) mois à compter de la Date de Départ de l’Associé Sortant ou, selon le cas, la date de survenance du Motif Fautif ou Non Fautif.\n\nEn cas d’exercice de la Promesse de Vente par les Bénéficiaires, les Titres de l’Associé Sortant seront répartis entre les Associés Fondateurs au prorata de leur Participation.\n\nIl est expressément convenu que la Promesse de Vente ci-dessus stipulée peut être valablement levée pour une partie seulement des Titres détenus par l’Associé Sortant dans la Société.\n\nLes Titres pour lesquels la Promesse de Vente aura été levée seront cédés pour un prix déterminé comme suit :\n\nEn cas de Départ pour Motif Non Fautif : le plus élevé des deux montants suivants :\n\n- à la valeur des Titres de l’Associé Fondateur calculée sur la base de la Valeur Nette Comptable de la Société telle qu’elle ressort des derniers comptes annuels approuvés de la Société ou,\n\n- au prix de souscription ou d’acquisition des Parts Sociales ;\n\nEn cas de Départ pour Motif Fautif : le plus faible des deux montants suivants :\n\n(pourcentage du prix d’acquisition -- Départ Fautif) % du prix d’acquisition ou de souscription des Titres.\n\n(pourcentage de la valeur nette comptable -- Départ Fautif) % de la valeur des Titres de l’Associé Fondateur calculée sur la base de la Valeur Nette Comptable de la Société telle qu’elle ressort des derniers comptes annuels approuvés de la Société.",
+    "texte_clause": "9.5. Promesse irrévocable de vente en cas de départ d’un Associé (« PROMESSE LEAVER »)\n\n9.5.1. Promesse de vente irrévocable\n\nLa survenance d’un Motif Fautif et/ou le Départ d’un Associé (pour les besoins du présent Article, l’« Associé Sortant ») entraînera de facto l’obligation de l’Associé Sortant de procéder à la cession de l’intégralité de ses Titres de la Société au profit des Associés Fondateurs (pour les besoins du présent Article, les « Bénéficiaires »), à première demande de leur part (la « Promesse de Vente »).\n\nPour les besoins du présent article :\n\nDépart Fautif : désigne la cessation des fonctions de mandataire social ou des fonctions salariées exercées par un Associé Fondateur au sein de la Société ou d’une Filiale et résultant de :\n\n(i) la démission (ou l’abandon de poste) intervenant préalablement au (X)ème anniversaire de la date des présentes, sauf (a) avec l’accord préalable et écrit du (organe compétent pour la gouvernance), ou (ii) résultant du décès, de l’Incapacité ou de l’Invalidité de l’Associé Fondateur ;\n\n(ii) le licenciement ou la révocation pour « faute grave » ou « faute lourde » au sens de la jurisprudence de la Chambre sociale de la Cour de cassation ;\n\n(iii) le départ à la retraite anticipée sans l’accord préalable et écrit du (organe compétent pour la gouvernance) ;\n\n(iv) la rupture conventionnelle du contrat de travail sans l’accord préalable et écrit du (organe compétent pour la gouvernance)\n\nDépart Non Fautif : désigne toute cessation des fonctions de mandataire social ou des fonctions salariées exercées par un Associé Fondateur au sein de la Société ou d’une Filiale qui ne serait pas constitutive d’un Départ Fautif\n\nSi les Bénéficiaires souhaitent bénéficier de la Promesse de Vente de l’Associé Sortant, ils devront le lui notifier par lettre recommandée avec avis de réception dans le délai de (délai de notification de l’exercice de la Promesse de Vente) mois à compter de la Date de Départ de l’Associé Sortant ou, selon le cas, la date de survenance du Motif Fautif ou Non Fautif.\n\nEn cas d’exercice de la Promesse de Vente par les Bénéficiaires, les Titres de l’Associé Sortant seront répartis entre les Associés Fondateurs au prorata de leur Participation.\n\nIl est expressément convenu que la Promesse de Vente ci-dessus stipulée peut être valablement levée pour une partie seulement des Titres détenus par l’Associé Sortant dans la Société.\n\nLes Titres pour lesquels la Promesse de Vente aura été levée seront cédés pour un prix déterminé comme suit :\n\nEn cas de Départ pour Motif Non Fautif : le plus élevé des deux montants suivants :\n\n- à la valeur des Titres de l’Associé Fondateur calculée sur la base de la Valeur Nette Comptable de la Société telle qu’elle ressort des derniers comptes annuels approuvés de la Société ou,\n\n- au prix de souscription ou d’acquisition des Parts Sociales ;\n\nEn cas de Départ pour Motif Fautif : le plus faible des deux montants suivants :\n\n(pourcentage du prix d’acquisition -- Départ Fautif) % du prix d’acquisition ou de souscription des Titres.\n\n(pourcentage de la valeur nette comptable -- Départ Fautif) % de la valeur des Titres de l’Associé Fondateur calculée sur la base de la Valeur Nette Comptable de la Société telle qu’elle ressort des derniers comptes annuels approuvés de la Société.",
     "variables_requises": [
       {
         "nom": "ordinal_anniversaire_demission_fautive",
-        "type": "nombre_ordinal",
-        "libelle": "Xème anniversaire"
+        "type": "nombre",
+        "libelle": "X"
       },
       {
         "nom": "organe_gouvernance_ref_leaver",
@@ -1652,7 +1652,7 @@
       },
       {
         "nom": "delai_notification_exercice_promesse_leaver",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "délai de notification de l’exercice de la Promesse de Vente"
       },
       {
@@ -1695,7 +1695,7 @@
     "variables_requises": [
       {
         "nom": "duree_premiere_periode_pacte",
-        "type": "duree",
+        "type": "nombre",
         "libelle": "durée de la première période du pacte",
         "occurrences_attendues": 2
       }

@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "react-router-dom"
 import { CopilotProvider } from "../../entrepreneur/context/CopilotContext"
+import Floating_copilot from "../../entrepreneur/components/copilot/Floating_copilot"
 import Sidebar, { type SidebarNavItem } from "./Sidebar"
 
 interface DashboardLayoutProps {
@@ -72,5 +73,10 @@ export default function DashboardLayout({ roleLabel, navItems, profileTo, showCo
   // (bouton "Terminer") partagent le meme historique de conversation via
   // useCopilot() -- voir CopilotContext.tsx. N'enveloppe rien pour
   // chercheur/investisseur (showCopilot=false), pas de contexte inutile.
-  return showCopilot ? <CopilotProvider>{content}</CopilotProvider> : content
+  return showCopilot ? (
+    <CopilotProvider>
+      {content}
+      <Floating_copilot />
+    </CopilotProvider>
+  ) : content
 }

@@ -3,6 +3,8 @@ from backend.entrepreneur.models.ai_act_data_profile import AiActDataProfile
 from backend.entrepreneur.models.aipd_analysis import AipdAnalysis
 from backend.entrepreneur.models.compliance_data_profile import ComplianceDataProfile
 from backend.entrepreneur.models.document import Document
+from backend.entrepreneur.models.document_audit import DocumentAudit
+from backend.entrepreneur.models.document_audit_anomalie import DocumentAuditAnomalie
 from backend.entrepreneur.models.document_generation_session import DocumentGenerationSession
 from backend.entrepreneur.models.document_generation_variable_value import DocumentGenerationVariableValue
 from backend.entrepreneur.models.document_version import DocumentVersion
@@ -42,6 +44,8 @@ __all__ = [
     "AipdAnalysis",
     "ComplianceDataProfile",
     "Document",
+    "DocumentAudit",
+    "DocumentAuditAnomalie",
     "DocumentGenerationSession",
     "DocumentGenerationVariableValue",
     "DocumentVersion",

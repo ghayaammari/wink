@@ -7,12 +7,14 @@ from backend.shared.knowledge_base.models.document_template import DocumentTempl
 from backend.shared.knowledge_base.models.jal_reference import JalReference
 from backend.shared.knowledge_base.models.legal_announcement_guides import LegalAnnouncementGuide
 from backend.shared.knowledge_base.models.legal_texts import LegalText
+from backend.shared.knowledge_base.models.obligation_documentaire import ObligationDocumentaire
 from backend.shared.knowledge_base.models.sector_insurance_recommendations import SectorInsuranceRecommendation
 
 __all__ = [
     "ArticleExplication",
     "ContentEmbeddings",
     "LegalText",
+    "ObligationDocumentaire",
     "SectorInsuranceRecommendation",
     "ContractClauseLibrary",
     "ClauseValidityCriterion",
