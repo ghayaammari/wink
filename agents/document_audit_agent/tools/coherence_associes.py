@@ -46,7 +46,9 @@ suffisant pour demander à l'utilisateur de vérifier.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal
+from functools import partial
 
 from agents.document_audit_agent.anomalie import (
     CONFIANCE_HAUTE,
@@ -59,12 +61,18 @@ from agents.document_audit_agent.anomalie import (
     Anomalie,
 )
 from agents.document_audit_agent.compareurs import (
+    comparer_adresse,
+    comparer_chiffres,
+    comparer_forme_juridique,
+    comparer_nombre,
+    comparer_texte,
     contient_nom,
     est_placeholder,
     extraire_repartition,
     jetons,
 )
 from agents.document_audit_agent.contexte_audit import ContexteAudit
+from agents.document_audit_agent.parseur_parties import lire_parties
 
 NOM = "coherence_associes"
 LIBELLE = "Associés et répartition du capital"
@@ -78,6 +86,38 @@ VARIABLE_REPARTITION = "repartition_fondateurs"
 BASE_APPORTEUR = "identite_apporteur_numeraire"
 # Les noms qui signent, en clôture.
 VARIABLE_SIGNATURES = "signatures_associes"
+
+# --- champs personnels de l'en-tête (lus dans le TEXTE imprimé) -------------
+# L'en-tête n'est pas persisté dans les valeurs figées : voir parseur_parties.
+_MONTANT = partial(comparer_nombre, tolerance=Decimal("0.01"))
+
+
+@dataclass(frozen=True)
+class ChampAssocie:
+    cle: str  # clé du parseur ET de `profil.associes_details`
+    comparateur: object
+    libelle: str
+    documents: tuple[str, ...]  # documents dont l'en-tête imprime ce champ
+
+
+_TOUS = ("statuts", "pacte_fondateurs")
+_STATUTS = ("statuts",)
+
+CHAMPS_PP = (
+    ChampAssocie("date_naissance", comparer_texte, "date de naissance", _TOUS),
+    ChampAssocie("adresse", comparer_adresse, "adresse", _TOUS),
+    ChampAssocie("lieu_naissance", comparer_texte, "lieu de naissance", _STATUTS),
+    ChampAssocie("situation_et_regime_matrimonial", comparer_texte, "situation matrimoniale", _STATUTS),
+)
+CHAMPS_PM = (
+    ChampAssocie("type_societe", comparer_forme_juridique, "forme juridique", _TOUS),
+    ChampAssocie("capital_social", _MONTANT, "capital", _TOUS),
+    ChampAssocie("siege_social", comparer_adresse, "siège social", _TOUS),
+    ChampAssocie("lieu_immatriculation", comparer_texte, "lieu d'immatriculation", _TOUS),
+    ChampAssocie("numero_siren", comparer_chiffres, "numéro SIREN", _TOUS),
+    ChampAssocie("representant", comparer_texte, "représentant légal", _TOUS),
+    ChampAssocie("representant_qualite", comparer_texte, "qualité du représentant", _TOUS),
+)
 
 TOTAL_ATTENDU = Decimal("100")
 TOLERANCE = Decimal("0.01")
@@ -432,6 +472,86 @@ def executer(contexte: ContexteAudit, precedents: list[Anomalie] | None = None) 
                     cible_type=CIBLE_VALEUR,
                     cible=bloc_ref[0].code_section if bloc_ref else None,
                     cible_libelle=bloc_ref[0].titre if bloc_ref else None,
+                    qui_intervient=QUI_ENTREPRENEUR,
+                    source=SOURCE_CODE,
+                    confiance=CONFIANCE_HAUTE,
+                )
+            )
+    anomalies.extend(_controler_champs_personnels(contexte))
+    return anomalies
+
+
+def _vivant_texte(valeur) -> str | None:
+    """La valeur vivante telle qu'imprimée : une date en JJ/MM/AAAA."""
+    if valeur is None or valeur == "":
+        return None
+    if hasattr(valeur, "strftime"):
+        return valeur.strftime("%d/%m/%Y")
+    return str(valeur)
+
+
+def _controler_champs_personnels(contexte: ContexteAudit) -> list[Anomalie]:
+    """5. Les champs personnels de chaque associé : en-tête imprimé vs profil vivant.
+
+    On lit le TEXTE du document (l'en-tête n'est pas persisté en valeurs figées).
+    Abstentions volontaires, jamais de devinette : en-tête introuvable, partie
+    qui ne colle à aucun patron, associé imprimé inconnu du projet (déjà signalé
+    par `associe_hors_profil`), valeur vivante absente.
+    """
+    details = contexte.profil.associes_details
+    if not details:
+        return []
+    anomalies: list[Anomalie] = []
+    for partie in lire_parties(contexte.texte_complet(), contexte.document_type):
+        associe = next(
+            (d for d in details if any(_memes_personne(n, partie.nom) for n in d["noms"])),
+            None,
+        )
+        if associe is None:
+            continue
+        # Cohérence de type : un associé PP imprimé avec le patron PM (ou
+        # l'inverse) est une divergence de fond, pas un champ à comparer.
+        if associe["type_personne"] != partie.type_personne:
+            continue
+        champs = CHAMPS_PM if partie.type_personne == "personne_morale" else CHAMPS_PP
+        bloc = next((b for b in contexte.blocs if partie.nom.lower() in (b.texte or "").lower()), None)
+        for champ in champs:
+            if contexte.document_type not in champ.documents:
+                continue
+            vivant = _vivant_texte(associe.get(champ.cle))
+            imprime = partie.champs.get(champ.cle)
+            if vivant is None or imprime is None:
+                continue
+            if est_placeholder(imprime):
+                code = f"associe_{champ.cle}_non_renseignee"
+                court = f"Associé : {champ.libelle} absent(e) du document"
+                message = (
+                    f"Le document n'indique pas {champ.libelle} de « {partie.nom} » "
+                    f"alors que votre projet la connaît : « {vivant} »."
+                )
+            else:
+                if not champ.comparateur(vivant, imprime).different:
+                    continue
+                code = f"associe_{champ.cle}_divergente"
+                court = f"Associé : {champ.libelle} différent(e) du projet"
+                message = (
+                    f"Le document indique « {imprime} » pour {champ.libelle} de "
+                    f"« {partie.nom} », votre projet indique « {vivant} »."
+                )
+            anomalies.append(
+                Anomalie(
+                    code=code,
+                    message_court=court,
+                    message=message,
+                    gravite=GRAVITE_IMPORTANT,
+                    code_controle=CODE_CONTROLE,
+                    famille=FAMILLE_OBS,
+                    cible_type=CIBLE_VALEUR,
+                    cible=bloc.code_section if bloc else None,
+                    cible_libelle=bloc.titre if bloc else None,
+                    champ=champ.cle,
+                    valeur_actuelle=imprime,
+                    valeur_vivante=vivant,
                     qui_intervient=QUI_ENTREPRENEUR,
                     source=SOURCE_CODE,
                     confiance=CONFIANCE_HAUTE,

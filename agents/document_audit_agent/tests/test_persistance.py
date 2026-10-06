@@ -59,11 +59,6 @@ from backend.shared.knowledge_base.models.obligation_documentaire import (  # no
 VERSION_ID = "24850f1b-9827-4416-a47a-6f2d3f573e68"
 
 
-def _sans_famille(a):
-    """TEMPORAIRE (etape 1) : `famille` n'a pas encore de colonne. A retirer avec la migration de l'etape 2."""
-    return {k: v for k, v in a.to_dict().items() if k != "famille"}
-
-
 def anomalies_de_test() -> list[Anomalie]:
     return [
         Anomalie(
@@ -157,7 +152,7 @@ def test_aller_retour_contrat_base():
         audit_id = audit.id
         db.commit()
 
-        db.add_all([DocumentAuditAnomalie(audit_id=audit.id, **_sans_famille(a)) for a in anomalies])
+        db.add_all([DocumentAuditAnomalie(audit_id=audit.id, **a.to_dict()) for a in anomalies])
         db.commit()
 
         # --- relecture ------------------------------------------------
@@ -235,22 +230,29 @@ def test_les_contraintes_de_la_base_refusent_une_anomalie_invalide():
 
         cas = {
             "gravite": dict(
-                code="x", code_controle="C-01", cible_type="document", gravite="critique",
+                code="x", code_controle="C-01", famille="INT", cible_type="document", gravite="critique",
                 message_court="x", message="x",
             ),
             "source": dict(
-                code="x", code_controle="C-01", cible_type="document", gravite=GRAVITE_MINEUR,
+                code="x", code_controle="C-01", famille="INT", cible_type="document", gravite=GRAVITE_MINEUR,
                 message_court="x", message="x", source="humain",
             ),
             "confiance": dict(
-                code="x", code_controle="C-01", cible_type="document", gravite=GRAVITE_MINEUR,
+                code="x", code_controle="C-01", famille="INT", cible_type="document", gravite=GRAVITE_MINEUR,
                 message_court="x", message="x", confiance="certaine",
             ),
             "statut": dict(
-                code="x", code_controle="C-01", cible_type="document", gravite=GRAVITE_MINEUR,
+                code="x", code_controle="C-01", famille="INT", cible_type="document", gravite=GRAVITE_MINEUR,
                 message_court="x", message="x", statut="resolu",
             ),
         }
+        # Chaque cas ne viole QU'UNE colonne : `famille` est valide partout ailleurs,
+        # sinon la base refuserait pour la mauvaise raison (NOT NULL) et le test
+        # passerait sans prouver que la nomenclature est protégée.
+        cas["famille"] = dict(
+            code="x", code_controle="C-01", famille="XXX", cible_type="document",
+            gravite=GRAVITE_MINEUR, message_court="x", message="x",
+        )
         for nom, colonnes in cas.items():
             db.add(DocumentAuditAnomalie(audit_id=audit_id, **colonnes))
             try:
@@ -262,7 +264,7 @@ def test_les_contraintes_de_la_base_refusent_une_anomalie_invalide():
             raise AssertionError(f"la base a accepte {nom} = valeur hors nomenclature")
 
         # et l'unicite (audit_id, code, cible)
-        commun = dict(code_controle="C-01", cible_type="document", gravite=GRAVITE_MINEUR,
+        commun = dict(code_controle="C-01", famille="INT", cible_type="document", gravite=GRAVITE_MINEUR,
                       message_court="x", message="x")
         db.add(DocumentAuditAnomalie(audit_id=audit_id, code="doublon", cible="doc", **commun))
         db.commit()
@@ -283,29 +285,25 @@ def test_les_contraintes_de_la_base_refusent_une_anomalie_invalide():
         db.close()
 
 
-def test_obligations_documentaire_accepte_les_deux_checklists():
-    """Les deux checklists tiennent dans une table, distinguees par
-    `source_verification` -- et un pacte ne peut pas heritage d'une obligation
-    de depot au greffe."""
+def test_obligations_documentaire_unicite_et_type_borne():
+    """3 colonnes (spec, option B) : unicite sur (document_type, obligation) et
+    document_type borne a `statuts` -- un pacte n'a pas de checklist legale."""
     db = SessionLocal()
     crees = []
     try:
         base = dict(
             document_type="statuts",
-            ancrage="titre_article_22",
-            gravite_si_manquante="bloquant",
             base_legale="C. com. L227-9",
-            obligation="Duree du mandat du President",
+            obligation="__test_persistance__ obligation",
         )
-        for source in ("inpi_greffe", "code_commerce"):
-            ligne = ObligationDocumentaire(**base, source_verification=source)
-            db.add(ligne)
-            crees.append(ligne)
+        ligne = ObligationDocumentaire(**base)
+        db.add(ligne)
+        crees.append(ligne)
         db.commit()
-        assert all(o.id for o in crees)
+        assert ligne.id
 
-        # l'unicite porte sur (document_type, source_verification, ancrage)
-        doublon = ObligationDocumentaire(**base, source_verification="inpi_greffe")
+        # l'unicite porte sur (document_type, obligation)
+        doublon = ObligationDocumentaire(**base)
         db.add(doublon)
         try:
             db.flush()
@@ -318,7 +316,7 @@ def test_obligations_documentaire_accepte_les_deux_checklists():
         # et le type de document est borne
         invalide = ObligationDocumentaire(
             document_type="contrat_de_travail",
-            obligation="x", ancrage="x", base_legale="x", source_verification="inpi_greffe",
+            obligation="x", base_legale="x",
         )
         db.add(invalide)
         try:
@@ -335,6 +333,31 @@ def test_obligations_documentaire_accepte_les_deux_checklists():
                 ObligationDocumentaire.id.in_([o.id for o in crees if o.id])
             ).delete(synchronize_session=False)
             db.commit()
+        db.close()
+
+
+def test_cache_jugements_audit_aller_retour_et_upsert():
+    """Le cache des jugements LLM : lecture/écriture, et réécrire la même clé
+    (deux audits simultanés de la même version) met à jour sans planter."""
+    from backend.entrepreneur.models.cache_jugement_audit import CacheJugementAudit
+    from backend.entrepreneur.services.document_audit_cache_service import CacheJugementsDB
+
+    cle = "f" * 63 + "e"  # 64 caractères, jamais une vraie clé
+    db = SessionLocal()
+    try:
+        cache = CacheJugementsDB(db)
+        assert cache.get(cle) is None
+        cache.set(cle, '{"obligations": []}')
+        assert cache.get(cle) == '{"obligations": []}'
+        cache.set(cle, '{"obligations": [1]}')
+        assert cache.get(cle) == '{"obligations": [1]}'
+        assert db.query(CacheJugementAudit).filter(CacheJugementAudit.cle == cle).count() == 1
+    finally:
+        db.rollback()
+        db.query(CacheJugementAudit).filter(CacheJugementAudit.cle == cle).delete(
+            synchronize_session=False
+        )
+        db.commit()
         db.close()
 
 

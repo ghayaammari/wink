@@ -359,3 +359,41 @@ matching_agent_startup:
     provider: groq
     model: openai/gpt-oss-120b
     temperature: 0.2
+
+
+# Extraction des obligations de contenu des statuts depuis les articles de loi
+# (service 1.1.17, controle C-01) -- voir
+# agents/ingestion/obligations_extraction_service.py. Temperature 0 : une
+# checklist legale doit etre reproductible d'un lancement a l'autre.
+obligations_extraction:
+  extraction:
+    provider: groq
+    model: openai/gpt-oss-120b
+    max_retries: 3
+    temperature: 0
+  consolidation:
+    provider: groq
+    model: openai/gpt-oss-120b
+    max_retries: 3
+    temperature: 0
+
+# Controles LLM de l'agent d'audit documentaire (service 1.1.17) -- voir
+# backend/entrepreneur/services/document_audit_llm_service.py. Temperature 0 :
+# un audit doit donner le meme constat si on le relance sur le meme document.
+document_audit_llm:
+  completude_obligations:
+    provider: groq
+    model: openai/gpt-oss-120b
+    temperature: 0
+  # C-11 : 1 appel sur le document entier (detection), 1 appel de repli par
+  # contradiction sans regle applicable. Meme modele et meme temperature que C-01.
+  contradictions_clauses:
+    provider: groq
+    model: openai/gpt-oss-120b
+    temperature: 0
+  # 4.B : explication « pourquoi c'est un probleme » des anomalies deterministes
+  # (INT/OBS, bloquant/important). Jamais un fait : le message d'origine reste intact.
+  explication_anomalies:
+    provider: groq
+    model: openai/gpt-oss-120b
+    temperature: 0

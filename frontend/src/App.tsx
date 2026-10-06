@@ -10,6 +10,7 @@ import ResearchWorksPage from "./chercheur/pages/ResearchWorksPage"
 import PastExpertisesPage from "./chercheur/pages/PastExpertisesPage"
 import OnboardingWizard from "./entrepreneur/components/OnboardingWizard"
 import { OnboardingWizardProvider } from "./entrepreneur/context/OnboardingWizardContext"
+import DocumentAuditPage from "./entrepreneur/pages/DocumentAuditPage"
 import DocumentVaultPage from "./entrepreneur/pages/DocumentVaultPage"
 import MyProjectLayout from "./entrepreneur/pages/MyProjectLayout"
 import MyProjectPage from "./entrepreneur/pages/MyProjectPage"
@@ -470,6 +471,8 @@ export default function App() {
           <Route path="dirigeants" element={<DirigeantsPage />} />
           <Route path="vitrine-publique" element={<ProjectPublicProfilePage />} />
           <Route path="coffre-fort" element={<DocumentVaultPage />} />
+          {/* Service 1.1.17 — rapport d'analyse d'un document du coffre-fort (page, pas popup). */}
+          <Route path="coffre-fort/:documentId/analyse" element={<DocumentAuditPage />} />
           {/* Service 1.1.13 — moteur de session réutilisé par 1.1.4/statuts avec un
               autre document_type ; project vient du contexte MyProjectLayout, même
               convention que coffre-fort ci-dessus. Route v1 ("pacte-fondateurs") retirée

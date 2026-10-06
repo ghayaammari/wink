@@ -254,9 +254,15 @@ def comparer_adresse(profil, document: str | None) -> Comparaison:
     insensible à l'ordre et à la ponctuation — et c'est nécessaire, l'ordre
     n'étant pas le même des deux côtés.
     """
-    if isinstance(profil, dict):
-        profil = ", ".join(str(v) for v in profil.values() if v)
-    return comparer_texte(profil, document)
+    return comparer_texte(adresse_en_texte(profil), document)
+
+
+def adresse_en_texte(adresse) -> str | None:
+    """L'adresse du profil (JSONB, donc un dict) à plat, telle qu'on l'affiche.
+    Une chaîne, ou `None`, passe inchangée."""
+    if isinstance(adresse, dict):
+        return ", ".join(str(v) for v in adresse.values() if v)
+    return adresse
 
 
 def comparer_chiffres(profil, document: str | None) -> Comparaison:
@@ -275,9 +281,20 @@ def comparer_chiffres(profil, document: str | None) -> Comparaison:
     return Comparaison(DIFFERENT, f"{chiffres_profil} contre {chiffres_document}")
 
 
-def comparer_nombre(profil, document: str | None) -> Comparaison:
+def comparer_nombre(
+    profil, document: str | None, *, tolerance: Decimal = Decimal("0")
+) -> Comparaison:
     """Deux nombres écrits différemment. La typographie n'est pas une
-    divergence : `20000.00` et `20 000` sont le même nombre."""
+    divergence : `20000.00` et `20 000` sont le même nombre.
+
+    `tolerance` : écart absolu toléré, **strict par défaut** (`0`). Un écart
+    `<= tolerance` est égal. À réserver aux montants lus dans le texte du PDF,
+    où l'arrondi de lecture produit un écart d'un centime qui n'est pas un
+    changement (`Decimal("0.01")`). Un entier (nombre d'actions, durée) ne doit
+    jamais en recevoir : pour lui, un écart de 1 est un vrai écart.
+    """
+    if tolerance < 0:
+        raise ValueError(f"tolerance négative : {tolerance}")
     if profil is None or document is None:
         return Comparaison(NON_COMPARABLE, "l'une des deux sources est absente")
     if est_placeholder(document):
@@ -286,7 +303,7 @@ def comparer_nombre(profil, document: str | None) -> Comparaison:
     b = _nombre(document)
     if a is None or b is None:
         return Comparaison(NON_COMPARABLE, f"« {document} » n'est pas un nombre")
-    if a == b:
+    if abs(a - b) <= tolerance:
         return Comparaison(EGAL)
     return Comparaison(DIFFERENT, f"{a} contre {b}")
 

@@ -67,6 +67,13 @@ class Perimetre:
     detail: str | None = None
     """Pourquoi le controle n'a pas ete effectue. `None` quand il l'a ete --
     l'absence de cette information est donc elle-meme un signal."""
+    blocs_non_verifies: list[str] = field(default_factory=list)
+    """Spec 1-P.2 : les libelles des blocs que l'extraction n'a PAS localises dans le
+    PDF (`trouve_dans_pdf` faux). Le controle a tourne sur le reste du document ; ces
+    blocs-la n'ont pas ete verifies -- « non execute pour ce bloc », jamais « rien a
+    signaler ». Liste vide = le controle a porte sur tout le document. Dimension
+    distincte de `statut` : un controle peut avoir des anomalies ET ne pas avoir tout
+    couvert, deux faits que le statut seul ne saurait pas porter ensemble."""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -99,13 +106,23 @@ class RapportAudit:
     def controles_non_effectues(self) -> list[Perimetre]:
         return [p for p in self.perimetre if p.statut == PERIMETRE_NON_EFFECTUE]
 
+    @property
+    def controles_partiels(self) -> list[Perimetre]:
+        """Controles effectues, mais pas sur tout le document (spec 1-P.2)."""
+        return [
+            p for p in self.perimetre
+            if p.statut != PERIMETRE_NON_EFFECTUE and p.blocs_non_verifies
+        ]
+
     def finaliser(self) -> None:
-        """Clot le rapport : `partiel` des qu'un controle n'a pas ete effectue,
-        `echec` si rien n'a pu etre fait. Appelee une fois, apres le dernier
-        controle -- jamais par un controle qui n'a pas lieu d'etre."""
+        """Clot le rapport : `partiel` des qu'un controle n'a pas ete effectue OU n'a
+        pas porte sur tout le document (blocs non localises, 1-P.2), `echec` si rien
+        n'a pu etre fait. Un `termine` annoncerait « tout a ete verifie » : il est
+        interdit des qu'un bloc est reste hors de portee. Appelee une fois, apres le
+        dernier controle -- jamais par un controle qui n'a pas lieu d'etre."""
         if self.statut == RAPPORT_ECHEC:
             return
-        if self.controles_non_effectues:
+        if self.controles_non_effectues or self.controles_partiels:
             self.statut = RAPPORT_PARTIEL
         else:
             self.statut = RAPPORT_TERMINE
@@ -129,10 +146,19 @@ class RapportAudit:
                     f"{entree.code_controle} non effectue sans detail : "
                     f"l'utilisateur ne peut pas comprendre l'absence"
                 )
-        if self.statut == RAPPORT_PARTIEL and not self.controles_non_effectues:
+        if (
+            self.statut == RAPPORT_PARTIEL
+            and not self.controles_non_effectues
+            and not self.controles_partiels
+        ):
             manquements.append("statut 'partiel' alors qu'aucun controle n'a echoue")
         if self.statut == RAPPORT_TERMINE and self.controles_non_effectues:
             manquements.append("statut 'termine' alors qu'un controle n'a pas ete effectue")
+        if self.statut == RAPPORT_TERMINE and self.controles_partiels:
+            manquements.append(
+                "statut 'termine' alors qu'un controle n'a pas porte sur tout le document "
+                "(blocs non localises)"
+            )
         return manquements
 
     def to_dict(self) -> dict:
@@ -148,6 +174,7 @@ class RapportAudit:
                     "nb_anomalies": p.nb_anomalies,
                     "duree_ms": p.duree_ms,
                     "detail": p.detail,
+                    "blocs_non_verifies": list(p.blocs_non_verifies),
                 }
                 for p in self.perimetre
             ],

@@ -11,6 +11,8 @@ Ce qui est lu, et dans quel état :
 - **le profil** : lu VIVANT, et c'est voulu. L'écart entre un document figé et
   un profil modifié est exactement l'anomalie à trouver ; lire le profil figé
   ne révélerait jamais rien ;
+- **les règles de conflit** : `regles_conflict` (C-11), 4 lignes, même principe :
+  vide = non alimentée, et C-11 le dit ;
 - **les obligations documentaires** : `obligations_documentaire`, vide tant que
   la phase 4 n'a pas collecté les checklists. Volontairement **non simulé** :
   un contrôle de complétude sans données doit le dire, pas passer pour
@@ -25,6 +27,7 @@ from decimal import Decimal
 from agents.document_audit_agent.contexte_audit import (
     ContexteAudit,
     ProfilEntrepreneur,
+    champs_vivants_officier_pm,
     depuis_instance,
 )
 from agents.shared.document_processing.document_instance.instance import InstanceDocument
@@ -34,6 +37,7 @@ from backend.entrepreneur.models.project_legal_profile import ProjectLegalProfil
 from backend.shared.knowledge_base.models.obligation_documentaire import (
     ObligationDocumentaire,
 )
+from backend.shared.knowledge_base.models.regle_conflict import CODES_REGLE_CONFLICT, RegleConflict
 
 
 def _decimal(valeur) -> Decimal | None:
@@ -75,6 +79,11 @@ def charger_profil(db, project_id) -> ProfilEntrepreneur:
         profil.capital_social = _decimal(legal.capital_social)
         profil.nombre_actions = legal.nombre_actions
         profil.valeur_nominale = _decimal(legal.valeur_nominale)
+        profil.objet_social = legal.objet_social
+        profil.duree_societe = legal.duree_societe
+        profil.sigle = legal.sigle
+        profil.raison_d_etre = legal.raison_d_etre
+        profil.objectifs_ess = legal.objectifs_ess
 
     for associe in (
         db.query(ProjectAssociate)
@@ -95,13 +104,39 @@ def charger_profil(db, project_id) -> ProfilEntrepreneur:
         )
         if representant:
             profil.representants.append(representant)
+        profil.associes_details.append(
+            {
+                "noms": [n for n in (associe.nom_complet, associe.denomination_sociale) if n],
+                "type_personne": associe.type_personne,
+                "date_naissance": associe.date_naissance,
+                "lieu_naissance": associe.lieu_naissance,
+                "adresse": associe.adresse,
+                "situation_et_regime_matrimonial": associe.situation_et_regime_matrimonial,
+                "type_societe": associe.type_societe,
+                "capital_social": _decimal(associe.capital_social),
+                "siege_social": associe.siege_social,
+                "lieu_immatriculation": associe.lieu_immatriculation,
+                "numero_siren": associe.numero_siren,
+                # Comme le générateur : prénom ET nom, sinon « non renseigné ».
+                "representant": (
+                    f"{associe.representant_prenom} {associe.representant_nom}"
+                    if associe.representant_prenom and associe.representant_nom
+                    else None
+                ),
+                "representant_qualite": associe.representant_qualite,
+            }
+        )
 
+    premiers_par_role: dict[str, CompanyOfficer] = {}
     for dirigeant in (
         db.query(CompanyOfficer)
         .filter(CompanyOfficer.project_id == project_id)
         .order_by(CompanyOfficer.created_at)
         .all()
     ):
+        # « Premier » mandat d'un rôle, par ordre de création : la même
+        # convention que le générateur (`_premier_officier`).
+        premiers_par_role.setdefault(dirigeant.role, dirigeant)
         profil.dirigeants.append(
             (dirigeant.role, dirigeant.nom_complet, dirigeant.duree_fonctions)
         )
@@ -110,25 +145,58 @@ def charger_profil(db, project_id) -> ProfilEntrepreneur:
         )
         if representant:
             profil.representants.append(representant)
+
+    president = premiers_par_role.get("president")
+    if president is not None:
+        associe = None
+        if president.associate_id is not None:
+            associe = (
+                db.query(ProjectAssociate)
+                .filter(ProjectAssociate.id == president.associate_id)
+                .first()
+            )
+            if associe is None:
+                president = None  # donnée corrompue : le générateur ne résout rien non plus
+    if president is not None:
+        vivantes = champs_vivants_officier_pm(president, associe)
+        if vivantes is not None:
+            profil.officiers_pm["president"] = vivantes
     return profil
 
 
 def charger_obligations(db, document_type: str) -> list[dict]:
-    """Les checklists de ce type de document. Vide avant la phase 4."""
+    """La checklist légale de ce type de document (vide pour un pacte)."""
     lignes = (
         db.query(ObligationDocumentaire)
         .filter(ObligationDocumentaire.document_type == document_type)
-        .order_by(ObligationDocumentaire.source_verification, ObligationDocumentaire.ancrage)
+        .order_by(ObligationDocumentaire.created_at, ObligationDocumentaire.obligation)
         .all()
     )
     return [
+        {"obligation": ligne.obligation, "base_legale": ligne.base_legale}
+        for ligne in lignes
+    ]
+
+
+def charger_regles_conflict(db) -> list[dict]:
+    """Les règles d'interprétation entre clauses (C-11), indépendantes du type de
+    document : quelques lignes, lues en une requête.
+
+    Triées dans l'ordre de `CODES_REGLE_CONFLICT`, pas par date de création : le
+    prompt de C-11 les énumère, et un ordre qui change d'un audit à l'autre
+    changerait la réponse du modèle (reproductibilité, 1-P.1). Un code inconnu de
+    la liste (ligne ajoutée à la main en base) passe en dernier, trié par nom."""
+    ordre = {code: i for i, code in enumerate(CODES_REGLE_CONFLICT)}
+    lignes = sorted(
+        db.query(RegleConflict).all(),
+        key=lambda ligne: (ordre.get(ligne.code_regle, len(ordre)), ligne.code_regle),
+    )
+    return [
         {
-            "obligation": ligne.obligation,
-            "ancrage": ligne.ancrage,
+            "code_regle": ligne.code_regle,
+            "description_regle": ligne.description_regle,
+            "exemple": ligne.exemple,
             "base_legale": ligne.base_legale,
-            "source_verification": ligne.source_verification,
-            "gravite_si_manquante": ligne.gravite_si_manquante,
-            "reference_externe": ligne.reference_externe,
         }
         for ligne in lignes
     ]
@@ -212,5 +280,6 @@ def charger_contexte(db, instance: InstanceDocument) -> ContexteAudit:
         instance,
         profil,
         obligations=charger_obligations(db, instance.document_type),
+        regles_conflict=charger_regles_conflict(db),
         clauses=charger_clauses(db, instance.document_type, codes_clause),
     )

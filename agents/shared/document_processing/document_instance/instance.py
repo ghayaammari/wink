@@ -48,6 +48,10 @@ class InstanceDocument:
     blocs: list[BlocAudit] = field(default_factory=list)
     nb_pages: int = 0
     nb_caracteres: int = 0
+    pages: list[str] = field(default_factory=list)
+    """Le texte de chaque page (index 0 = page 1), tel qu'extrait du PDF. Sert à dire
+    SUR QUELLE PAGE se trouve une phrase : un bloc peut s'étendre sur plusieurs pages,
+    `BlocAudit.page_debut` n'est que la page de son titre."""
     bloquant: str | None = None
     message_bloquant: str | None = None
 

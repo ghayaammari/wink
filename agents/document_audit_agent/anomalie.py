@@ -160,6 +160,11 @@ class Anomalie:
     """Le `code_section` du gabarit, pour que le frontend ouvre le bon ecran.
     C'est la raison d'etre du rattachement de la phase 1 : sans lui, une
     anomalie ne peut pas etre traitee la ou elle se trouve."""
+    cibles_additionnelles: list[dict] | None = None
+    """Les autres blocs vises, en plus de `cible` (INT-3 : une contradiction en
+    cite toujours au moins deux). Chaque element : `{cible_type, cible,
+    cible_libelle}`, le meme triplet que la cible principale. `None` pour tous
+    les controles a une seule cible : `cible` reste le bloc principal."""
 
     # -- quoi, et pourquoi ----------------------------------------------
     base_legale: str | None = None
@@ -169,6 +174,10 @@ class Anomalie:
 
     champ: str | None = None
     valeur_actuelle: str | None = None
+    """La valeur imprimée / figée dans le document."""
+    valeur_vivante: str | None = None
+    """La valeur actuelle du profil du projet (OBS) : « imprimé : Paris /
+    actuellement : Lyon », au lieu de la noyer dans le texte libre de `message`."""
     correction_proposee: str | None = None
     reformulation_proposee: str | None = None
 
@@ -213,6 +222,11 @@ class Anomalie:
 
     notes: list[str] = field(default_factory=list)
 
+    explication: str | None = None
+    """Complement pedagogique (4.B) : « pourquoi c'est un probleme ». Ecrit par le tool
+    d'explication, JAMAIS par le tool de detection, et jamais dans `message` : les faits
+    restent ceux du code. `None` = pas d'explication (hors perimetre du tool, ou echec)."""
+
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -251,6 +265,14 @@ class Anomalie:
             manquements.append(f"gravite inconnue : {self.gravite!r}")
         if self.cible_type not in CIBLES:
             manquements.append(f"cible_type inconnu : {self.cible_type!r}")
+        if self.cibles_additionnelles is not None:
+            if not self.cibles_additionnelles:
+                manquements.append("cibles_additionnelles vide : mettre None, pas une liste vide")
+            for i, c in enumerate(self.cibles_additionnelles, start=1):
+                if not isinstance(c, dict) or c.get("cible_type") not in CIBLES:
+                    manquements.append(f"cibles_additionnelles[{i}] : cible_type absent ou inconnu")
+                elif not (c.get("cible") or c.get("cible_libelle")):
+                    manquements.append(f"cibles_additionnelles[{i}] : ni cible ni cible_libelle")
         if self.source not in SOURCES:
             manquements.append(f"source inconnue : {self.source!r}")
         if self.statut not in STATUTS:

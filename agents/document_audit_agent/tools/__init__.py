@@ -27,6 +27,7 @@ from agents.document_audit_agent.tools import (
     coherence_identite,
     coherence_sections,
     coherence_valeurs,
+    completude_obligations,
 )
 
 __all__ = [
@@ -37,4 +38,5 @@ __all__ = [
     "coherence_identite",
     "coherence_sections",
     "coherence_valeurs",
+    "completude_obligations",
 ]

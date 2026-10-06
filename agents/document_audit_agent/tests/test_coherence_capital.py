@@ -110,7 +110,11 @@ def test_la_typographie_du_document_ne_compte_pas():
 
 # ------------------------------------------------- 1. le profil a bouge
 
-def test_un_profil_modifie_apres_la_generation_est_signale():
+def test_un_profil_modifie_ne_produit_plus_d_anomalie_ici():
+    """La comparaison au profil vivant est faite par C-04
+    (`test_coherence_profil.py`). C-03 ne parle que du document lui-meme :
+    un capital qui diverge du profil mais qui est imprime tel qu'enregistre
+    n'a rien d'incoherent EN INTERNE."""
     blocs = [
         bloc(
             "Le capital est fixé à 20000.00 euros.",
@@ -119,22 +123,10 @@ def test_un_profil_modifie_apres_la_generation_est_signale():
             ordre=1,
         )
     ]
-    anomalies = c03.executer(contexte(blocs, capital=Decimal("25000.00")))
-    assert len(anomalies) == 1
-    a = anomalies[0]
-    assert a.code == "capital_divergent"
-    assert a.cible == "titre_article_7", "l'anomalie doit etre cliquable"
-    assert a.est_ouvrable
-    assert a.gravite == "important"
-    assert a.source == "code" and a.confiance == "haute"
-    assert not a.incoherences(), a.incoherences()
-    # et le message doit contenir les deux nombres : sans quoi l'utilisateur
-    # ne peut pas verifier
-    assert "20" in a.message and "25" in a.message, a.message
+    assert c03.executer(contexte(blocs, capital=Decimal("25000.00"))) == []
 
 
-def test_un_ecart_d_infime_nest_pas_une_anomalie():
-    """Un centime d'ecart vient de l'arrondi de lecture, pas d'un changement."""
+def test_un_ecart_de_profil_d_un_centime_ne_produit_rien_ici_non_plus():
     blocs = [
         bloc("capital 20000.00 euros", "titre_article_7",
              [("capital_social", "20000.00")], ordre=1)
@@ -227,14 +219,13 @@ def test_un_placeholder_est_un_capital_jamais_renseigne_et_non_illisible():
     assert not a.incoherences(), a.incoherences()
 
 
-def test_une_valeur_non_numerique_hors_placeholder_reste_illisible():
+def test_une_valeur_non_numerique_hors_placeholder_n_est_pas_verifiee_ici():
+    """Ni placeholder ni nombre : C-03 ne peut rien en dire. C-04 la signale
+    (`identite_non_comparable`) quand le profil a un capital a lui opposer."""
     blocs = [
         bloc("texte", "titre_article_7", [("capital_social", "à déterminer")], ordre=1)
     ]
-    anomalies = c03.executer(contexte(blocs))
-    codes = [a.code for a in anomalies]
-    assert codes == ["capital_figee_illisible"], codes
-    assert anomalies[0].incertitude, "l'illisibilite doit etre expliquee"
+    assert c03.executer(contexte(blocs)) == []
 
 
 # -------------------------------------------------------- le nom de la variable
@@ -242,43 +233,37 @@ def test_une_valeur_non_numerique_hors_placeholder_reste_illisible():
 def test_le_pacte_nomme_sa_variable_capital_et_non_capital_social():
     """Ecrire un seul des deux noms aurait donne ZERO anomalie sur l'autre
     document -- silencieusement, puisque le controle ne trouve rien et renvoie
-    une liste vide, ce qui est indiscernable d'un document conforme."""
+    une liste vide, ce qui est indiscernable d'un document conforme.
+
+    Ici le pacte enregistre 20 000 mais imprime 17 500 : la variable `capital`
+    doit etre lue pour que C-03 le voie."""
     blocs = [
         bloc(
-            "Préambule\nSAS au capital de 20000.00 €.",
+            "Préambule\nSAS au capital de 17500.00 €.",
             "preambule_sans_investisseurs",
             [("capital", "20\xa0000")],
             ordre=1,
         )
     ]
-    anomalies = c03.executer(
-        contexte(blocs, capital=Decimal("25000.00"), document_type="pacte_fondateurs")
-    )
-    assert len(anomalies) == 1, [a.code for a in anomalies]
-    assert anomalies[0].code == "capital_divergent"
+    anomalies = c03.executer(contexte(blocs, document_type="pacte_fondateurs"))
+    assert [a.code for a in anomalies] == ["capital_non_imprime"], [a.code for a in anomalies]
 
 
 def test_les_variables_par_associe_sont_reconnues():
     """`capital#1` est bien `capital` : le suffixe `#N` distingue la variable de
-    chaque associe et ne doit pas la faire manquer.
-
-    Le suffixe existe reellement dans le coffre-fort :
-    `nombre_actions#1`, `nombre_actions#2`, `fraction_liberee#1`. Il est ici
-    teste sur le pacte, dont la variable du capital est `capital` -- sur les
-    statuts elle s'appelle `capital_social` et ne porte pas de suffixe.
-    """
+    chaque associe et ne doit pas la faire manquer. Teste sur le pacte, dont la
+    variable du capital est `capital` -- sur les statuts elle s'appelle
+    `capital_social` et ne porte pas de suffixe."""
     blocs = [
         bloc(
-            "Preambule\nSAS au capital de 20000.00 euros.",
+            "Preambule\nSAS au capital de 17500.00 euros.",
             "preambule_sans_investisseurs",
             [("capital#1", "20000.00"), ("nombre_actions#1", "2")],
             ordre=1,
         )
     ]
-    anomalies = c03.executer(
-        contexte(blocs, capital=Decimal("25000.00"), document_type="pacte_fondateurs")
-    )
-    assert [a.code for a in anomalies] == ["capital_divergent"], [a.code for a in anomalies]
+    anomalies = c03.executer(contexte(blocs, document_type="pacte_fondateurs"))
+    assert [a.code for a in anomalies] == ["capital_non_imprime"], [a.code for a in anomalies]
 
 
 def test_un_document_sans_capital_renseigne_ne_produit_rien():
@@ -299,6 +284,101 @@ def test_sans_capital_dans_le_profil_le_document_prime():
     ctx = contexte(blocs)
     ctx.profil.capital_social = None
     assert c03.executer(ctx) == []
+
+
+# --------------------------- 4. l'identite : actions x valeur nominale = capital
+
+def bloc_capital(valeurs, texte="Le capital est fixé à 20000.00 euros.", ordre=1,
+                 section="titre_article_6"):
+    return bloc(texte, section, valeurs, ordre=ordre)
+
+
+def test_actions_fois_valeur_nominale_egal_capital_ne_produit_rien():
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "1000"),
+                           ("valeur_nominale", "20.00")])]
+    assert c03.executer(contexte(blocs)) == []
+
+
+def test_une_identite_arithmetique_fausse_est_signalee_en_int_et_bloquante():
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "1000"),
+                           ("valeur_nominale", "10.00")])]
+    anomalies = c03.executer(contexte(blocs))
+    assert [a.code for a in anomalies] == ["capital_incoherent_actions"], [a.code for a in anomalies]
+    a = anomalies[0]
+    assert a.famille == "INT" and a.gravite == "bloquant" and a.source == "code"
+    assert a.cible == "titre_article_6" and a.est_ouvrable
+    # les trois grandeurs doivent etre dans le message : sans quoi on ne peut pas verifier
+    for attendu in ("1 000 actions", "10", "10 000", "20 000"):
+        assert attendu in a.message, (attendu, a.message)
+    assert not a.incoherences(), a.incoherences()
+
+
+def test_un_centime_d_ecart_sur_l_identite_est_tolere():
+    """3 x 6666.67 = 20000.01 : arrondi de lecture, pas une incoherence."""
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "3"),
+                           ("valeur_nominale", "6666.67")])]
+    assert c03.executer(contexte(blocs)) == []
+
+
+def test_sans_valeur_nominale_ou_sans_actions_le_controle_s_abstient():
+    for valeurs in ([("capital_social", "20000.00"), ("nombre_actions", "1000")],
+                    [("capital_social", "20000.00"), ("valeur_nominale", "10.00")]):
+        assert c03.executer(contexte([bloc_capital(valeurs)])) == [], valeurs
+
+
+def test_le_nombre_d_actions_d_un_associe_n_est_pas_le_total():
+    """`nombre_actions#1` est un calcul propre a un associe : le prendre pour
+    le total produirait une fausse incoherence."""
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions#1", "500"),
+                           ("valeur_nominale", "10.00")])]
+    assert c03.executer(contexte(blocs)) == []
+
+
+def test_une_valeur_nominale_repetee_par_associe_est_lue_une_fois():
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "1000"),
+                           ("valeur_nominale#1", "10.00"), ("valeur_nominale#2", "10.00")])]
+    anomalies = c03.executer(contexte(blocs))
+    assert [a.code for a in anomalies] == ["capital_incoherent_actions"]
+
+
+def test_deux_valeurs_nominales_distinctes_le_controle_ne_choisit_pas():
+    """Ne pas deviner laquelle retenir : prendre la premiere ferait dependre le
+    signalement de l'ordre des blocs."""
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "1000"),
+                           ("valeur_nominale#1", "10.00"), ("valeur_nominale#2", "20.00")])]
+    assert c03.executer(contexte(blocs)) == []
+
+
+def test_une_valeur_illisible_fait_s_abstenir_le_controle():
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "mille"),
+                           ("valeur_nominale", "10.00")])]
+    assert c03.executer(contexte(blocs)) == []
+
+
+def test_l_identite_est_verifiee_aussi_dans_le_pacte():
+    blocs = [bloc_capital([("capital", "20000.00"), ("nombre_actions", "1000"),
+                           ("valeur_nominale", "10.00")],
+                          texte="SAS au capital de 20000.00 euros.",
+                          section="preambule_sans_investisseurs")]
+    anomalies = c03.executer(contexte(blocs, document_type="pacte_fondateurs"))
+    assert [a.code for a in anomalies] == ["capital_incoherent_actions"]
+
+
+def test_un_capital_jamais_saisi_ne_declenche_pas_aussi_l_identite():
+    """Un seul fait, une seule anomalie : `capital_non_renseigne`."""
+    blocs = [bloc_capital([("capital_social", "(capital social non renseigné)"),
+                           ("nombre_actions", "1000"), ("valeur_nominale", "10.00")],
+                          texte="Total : (capital social non renseigné)")]
+    assert [a.code for a in c03.executer(contexte(blocs))] == ["capital_non_renseigne"]
+
+
+def test_l_identite_ne_depend_pas_du_profil():
+    """C'est une coherence INTERNE : meme sans capital au profil, elle se verifie."""
+    blocs = [bloc_capital([("capital_social", "20000.00"), ("nombre_actions", "1000"),
+                           ("valeur_nominale", "10.00")])]
+    ctx = contexte(blocs)
+    ctx.profil.capital_social = None
+    assert [a.code for a in c03.executer(ctx)] == ["capital_incoherent_actions"]
 
 
 if __name__ == "__main__":

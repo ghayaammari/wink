@@ -2,6 +2,7 @@
 from backend.entrepreneur.models.ai_act_data_profile import AiActDataProfile
 from backend.entrepreneur.models.aipd_analysis import AipdAnalysis
 from backend.entrepreneur.models.compliance_data_profile import ComplianceDataProfile
+from backend.entrepreneur.models.cache_jugement_audit import CacheJugementAudit
 from backend.entrepreneur.models.document import Document
 from backend.entrepreneur.models.document_audit import DocumentAudit
 from backend.entrepreneur.models.document_audit_anomalie import DocumentAuditAnomalie
@@ -44,6 +45,7 @@ __all__ = [
     "AipdAnalysis",
     "ComplianceDataProfile",
     "Document",
+    "CacheJugementAudit",
     "DocumentAudit",
     "DocumentAuditAnomalie",
     "DocumentGenerationSession",

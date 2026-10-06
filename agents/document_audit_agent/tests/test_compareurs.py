@@ -206,6 +206,51 @@ def test_un_nombre_ne_ressemble_pas_a_un_autre():
     assert comparer_nombre(Decimal("10.7"), "10.4").different
 
 
+# ---------------------------------------------------- nombres : la tolérance
+
+CENTIME = Decimal("0.01")
+
+
+def test_sans_tolerance_un_centime_d_ecart_est_une_divergence():
+    """Le défaut est STRICT : le comportement d'avant la tolérance ne change pas."""
+    assert comparer_nombre(Decimal("20000.00"), "20000.01").different
+
+
+def test_avec_tolerance_un_centime_d_ecart_est_egal():
+    """L'arrondi de lecture du PDF produit un centime qui n'est pas un
+    changement de capital."""
+    assert comparer_nombre(Decimal("20000.00"), "20000.01", tolerance=CENTIME).egal
+    assert comparer_nombre(Decimal("20000.01"), "20000.00", tolerance=CENTIME).egal
+
+
+def test_la_tolerance_est_inclusive_et_ne_va_pas_plus_loin():
+    """`<=` : exactement un centime passe, un centime et demi non."""
+    assert comparer_nombre(Decimal("100.00"), "100.01", tolerance=CENTIME).egal
+    assert comparer_nombre(Decimal("100.00"), "100.02", tolerance=CENTIME).different
+
+
+def test_un_vrai_ecart_reste_une_divergence_avec_tolerance():
+    assert comparer_nombre(Decimal("20000"), "25000", tolerance=CENTIME).different
+
+
+def test_un_entier_sans_tolerance_ne_tolere_aucun_ecart():
+    """Nombre d'actions, durée : 1 d'écart est un vrai écart, pas du bruit."""
+    assert comparer_nombre(Decimal("1000"), "1001").different
+
+
+def test_la_tolerance_ne_change_pas_les_cas_non_comparables():
+    assert comparer_nombre(Decimal("1"), "à déterminer", tolerance=CENTIME).non_comparable
+    assert comparer_nombre(None, "1", tolerance=CENTIME).non_comparable
+    assert comparer_nombre(Decimal("1"), None, tolerance=CENTIME).non_comparable
+
+
+def test_une_tolerance_negative_est_refusee():
+    import pytest
+
+    with pytest.raises(ValueError):
+        comparer_nombre(Decimal("1"), "1", tolerance=Decimal("-0.01"))
+
+
 # -------------------------------------------------------------------- durées
 
 def test_les_durees_sont_extraites():

@@ -101,6 +101,7 @@ def charger_instance(db, document_version_id) -> InstanceDocument:
         return instance
 
     instance.nb_pages = len(extraction.pages)
+    instance.pages = list(extraction.pages)
     instance.nb_caracteres = len(extraction.texte)
 
     if not extraction.ancres:

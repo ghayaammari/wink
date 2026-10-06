@@ -39,7 +39,9 @@ si le texte en contient un, et rend `None` sinon — donc le contrôle peut dire
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
+from functools import partial
 
 from agents.document_audit_agent.anomalie import (
     CONFIANCE_HAUTE,
@@ -51,6 +53,10 @@ from agents.document_audit_agent.anomalie import (
     Anomalie,
 )
 from agents.document_audit_agent.compareurs import (
+    comparer_adresse,
+    comparer_chiffres,
+    comparer_forme_juridique,
+    comparer_nombre,
     comparer_texte,
     contient_nom,
     est_placeholder,
@@ -75,6 +81,29 @@ VARIABLE_ADRESSE = "adresse_premier_president"
 # `1 an` seraient déclarés divergents alors que c'est le même mandat.
 _EN_MOIS = {"annee": Decimal("12"), "mois": Decimal("1"), "jour": Decimal("1") / Decimal("30")}
 TOLERANCE_MOIS = 1
+
+
+@dataclass(frozen=True)
+class ChampPresidentPM:
+    """Un champ imprimé pour un président personne morale, et sa valeur vivante."""
+
+    cle: str  # clé de `officiers_pm["president"]`
+    variable: str  # variable figée du document
+    comparateur: object
+    libelle: str
+
+
+_MONTANT = partial(comparer_nombre, tolerance=Decimal("0.01"))
+
+CHAMPS_PRESIDENT_PM = (
+    ChampPresidentPM("denomination_sociale", "denomination_sociale_premier_president", comparer_texte, "dénomination"),
+    ChampPresidentPM("forme_juridique", "forme_juridique_premier_president", comparer_forme_juridique, "forme juridique"),
+    ChampPresidentPM("capital_social", "capital_premier_president", _MONTANT, "capital"),
+    ChampPresidentPM("siege_social", "siege_social_premier_president", comparer_adresse, "siège social"),
+    ChampPresidentPM("siren", "numero_siren_premier_president", comparer_chiffres, "numéro SIREN"),
+    ChampPresidentPM("representant", "nom_complet_representant_premier_president", comparer_texte, "représentant légal"),
+    ChampPresidentPM("adresse", "adresse_representant_premier_president", comparer_adresse, "adresse"),
+)
 
 
 def _en_mois(duree: tuple[Decimal, str]) -> Decimal | None:
@@ -290,6 +319,68 @@ def executer(contexte: ContexteAudit, precedents: list[Anomalie] | None = None) 
                     cible_type=CIBLE_VALEUR,
                     cible=bloc_ref[0].code_section if bloc_ref else None,
                     cible_libelle=bloc_ref[0].titre if bloc_ref else None,
+                    qui_intervient=QUI_ENTREPRENEUR,
+                    source=SOURCE_CODE,
+                    confiance=CONFIANCE_HAUTE,
+                )
+            )
+
+    anomalies.extend(_controler_president_pm(contexte))
+    return anomalies
+
+
+def _controler_president_pm(contexte: ContexteAudit) -> list[Anomalie]:
+    """4. Le président personne morale : valeur figée du document vs profil vivant.
+
+    Pourquoi une table : sept champs au même schéma ; une boucle évite sept
+    copies divergentes. Sans valeur vivante (pas de président PM), on s'abstient.
+    """
+    vivant = contexte.profil.officiers_pm.get("president") or {}
+    if not vivant:
+        return []
+    anomalies: list[Anomalie] = []
+    for champ in CHAMPS_PRESIDENT_PM:
+        live = vivant.get(champ.cle)
+        for bloc, figee in _valeurs(contexte, (champ.variable,)):
+            valeur = (figee.valeur or "").strip()
+            if not valeur:
+                continue
+            if est_placeholder(valeur):
+                # Imprimé « (non renseigné) » : n'est une anomalie que si le profil
+                # a bien la donnée (sinon rien à reprocher au document).
+                if live in (None, ""):
+                    continue
+                code = f"dirigeant_pm_{champ.cle}_non_renseignee"
+                court = f"Président personne morale : {champ.libelle} absent(e) du document"
+                message = (
+                    f"Le document n'indique pas {champ.libelle} du président "
+                    f"personne morale alors que votre projet la connaît : « {live} »."
+                )
+            else:
+                if live in (None, ""):
+                    continue  # le générateur n'a rien non plus à comparer
+                if not champ.comparateur(live, valeur).different:
+                    continue
+                code = f"dirigeant_pm_{champ.cle}_divergente"
+                court = f"Président personne morale : {champ.libelle} différent(e) du projet"
+                message = (
+                    f"Le document indique « {valeur} » pour {champ.libelle} du "
+                    f"président personne morale, votre projet indique « {live} »."
+                )
+            anomalies.append(
+                Anomalie(
+                    code=code,
+                    message_court=court,
+                    message=message,
+                    gravite=GRAVITE_IMPORTANT,
+                    code_controle=CODE_CONTROLE,
+                    famille=FAMILLE_OBS,
+                    cible_type=CIBLE_VALEUR,
+                    cible=figee.code_section,
+                    cible_libelle=bloc.titre,
+                    champ=figee.nom_variable,
+                    valeur_actuelle=valeur,
+                    valeur_vivante=str(live),
                     qui_intervient=QUI_ENTREPRENEUR,
                     source=SOURCE_CODE,
                     confiance=CONFIANCE_HAUTE,

@@ -8,17 +8,18 @@
 | `document_generation_variable_values` | `20000` | figé à la génération |
 | `project_legal_profiles.capital_social` | `25000` | **vivant** |
 
-Deux comparaisons, et seulement deux — la troisième que j'avais écrite
-d'abord était **fausse par conception**, et les documents réels l'ont montrée
-immédiatement.
+Ce contrôle ne fait plus que la comparaison INTERNE ci-dessous (le capital figé
+est-il dit dans le texte ?) et le signalement du capital jamais saisi.
 
-### 1. Valeur figée ≠ profil  ->  l'anomalie qui compte
+### Ce qui n'est plus ici : valeur figée ≠ profil
 
-Le profil a été modifié après la génération. C'est le cas le plus fréquent en
-pratique, et c'est exactement ce qu'un audit doit voir : un document deposited
-en 2026 sur la base d'un capital de 15 000 €, alors que le profil en dit 25 000.
+La comparaison au profil vivant (`identite_capital_divergente`) est faite par C-04
+(`coherence_identite.py`), avec tous les autres champs de `project_legal_profiles`
+et le même comparateur (`comparer_nombre`, tolérance d'un centime). Elle était
+dupliquée ici, avec sa propre lecture de nombre et sa propre tolérance : deux
+implémentations de « comparer un nombre » qui pouvaient diverger en silence.
 
-### 2. Le capital est-il imprimé ?  ->  l'anomalie de cohérence interne
+### Le capital est-il imprimé ?  ->  l'anomalie de cohérence interne
 
 Ce qu'il faut vérifier, c'est que **la valeur figée se retrouve dans le texte
 imprimé**, pas que chaque montant imprimé soit égal au capital.
@@ -31,6 +32,23 @@ la valeur nominale. Comparer chacun à 20 000 ne peut donner que du bruit.
 La bonne question est **existentielle** : le document dit-il quelque part le
 capital qu'il a enregistré ? Si oui, rien à signaler. Si non, le document ne
 s'énonce pas sur son propre capital.
+
+## L'identité arithmétique : actions × valeur nominale = capital
+
+Troisième vérification INTERNE : `nombre_actions × valeur_nominale` doit égaler le
+capital, **tous trois lus dans le document** (jamais dans le profil : c'est une
+question de cohérence du document avec lui-même).
+
+C'est un **filet de sécurité** : la prévalidation de la génération
+(`statuts_sas_prevalidation.py`) bloque déjà cette identité avant de produire des
+statuts. Elle ne devrait donc jamais se déclencher sur un document récent ; elle
+protège ceux générés avant que la règle existe.
+
+Le contrôle ne conclut que si chacune des trois grandeurs a **une seule valeur
+lisible** dans le document. Plusieurs valeurs distinctes (ex. une valeur nominale
+différente par associé) ou une valeur illisible : il ne devine pas laquelle
+retenir, il s'abstient. `nombre_actions` est lu en correspondance **exacte** (le
+total), jamais `nombre_actions#N` (le calcul propre à un associé).
 
 ## Les placeholders ne sont pas des nombres illisibles
 
@@ -63,9 +81,9 @@ from agents.document_audit_agent.anomalie import (
     QUI_ENTREPRENEUR,
     SOURCE_CODE,
     FAMILLE_INT,
-    FAMILLE_OBS,
     Anomalie,
 )
+from agents.document_audit_agent.compareurs import comparer_nombre
 from agents.document_audit_agent.contexte_audit import ContexteAudit
 from agents.document_audit_agent.parseur_valeurs import trouver_montants
 
@@ -87,7 +105,8 @@ VARIABLES_REPLI = ("total_capital", "capital")
 # Le placeholder du moteur : « (montant du capital social non renseigné) ».
 # Reconnaissable, donc traitable comme ce qu'il est.
 _RE_PLACEHOLDER = re.compile(r"^\([^)]*non\s+renseign[^)]*\)$", re.IGNORECASE)
-_TOLERANCE = Decimal("0.01")
+# Arrondi de lecture du PDF : un centime n'est pas un ecart (meme regle que C-04).
+_TOLERANCE_MONTANT = Decimal("0.01")
 
 
 def _sans_accent(texte: str) -> str:
@@ -133,6 +152,68 @@ def _valeurs_nommees(contexte: ContexteAudit, noms: tuple[str, ...]) -> list[tup
     return trouves
 
 
+def _valeur_unique(contexte: ContexteAudit, noms: tuple[str, ...], *, suffixe: bool):
+    """(valeur, bloc, figee) si `noms` n'a qu'UNE valeur numérique distincte dans
+    tout le document, sinon `None`.
+
+    Plusieurs valeurs distinctes, ou aucune lisible : on ne choisit pas. Prendre
+    la première produirait un signalement qui dépend de l'ordre des blocs.
+    """
+    valeurs: dict[Decimal, tuple] = {}
+    for bloc in contexte.blocs:
+        for figee in bloc.valeurs_nommees(noms, suffixe=suffixe):
+            valeur, _placeholder = _numerique(figee.valeur)
+            if valeur is not None:
+                valeurs.setdefault(valeur, (bloc, figee))
+    if len(valeurs) != 1:
+        return None
+    (valeur, (bloc, figee)), = valeurs.items()
+    return valeur, bloc, figee
+
+
+def _identite_actions(contexte: ContexteAudit, capitaux: list[Decimal], portees: list[tuple]):
+    """`nombre_actions × valeur_nominale = capital`, ou `None` si rien à dire."""
+    if len(set(capitaux)) != 1:
+        return None
+    capital = capitaux[0]
+    actions = _valeur_unique(contexte, ("nombre_actions",), suffixe=False)
+    nominal = _valeur_unique(contexte, ("valeur_nominale",), suffixe=True)
+    if actions is None or nominal is None:
+        return None
+    nb, _bloc_a, _figee_a = actions
+    vn, _bloc_n, _figee_n = nominal
+    produit = nb * vn
+    if comparer_nombre(produit, str(capital), tolerance=_TOLERANCE_MONTANT).egal:
+        return None
+    bloc, figee = next(
+        (b, f) for b, f in portees if _numerique(f.valeur)[0] == capital
+    )
+    return Anomalie(
+        code="capital_incoherent_actions",
+        message_court="Actions et capital social incohérents",
+        message=(
+            f"Le document enregistre {_formatter(nb).removesuffix(',00')} actions de {_formatter(vn)} de "
+            f"valeur nominale, soit {_formatter(produit)}, mais un capital de "
+            f"{_formatter(capital)}."
+        ),
+        gravite=GRAVITE_BLOQUANT,
+        code_controle=CODE_CONTROLE,
+        famille=FAMILLE_INT,
+        cible_type=CIBLE_VALEUR,
+        cible=figee.code_section,
+        cible_libelle=bloc.titre,
+        champ=figee.nom_variable,
+        valeur_actuelle=_formatter(capital),
+        qui_intervient=QUI_ENTREPRENEUR,
+        source=SOURCE_CODE,
+        confiance=CONFIANCE_HAUTE,
+        notes=[
+            "Filet de sécurité : la génération refuse déjà cette identité. Un document "
+            "récent qui la viole signale un défaut d'assemblage, pas une saisie.",
+        ],
+    )
+
+
 def _formatter(valeur: Decimal) -> str:
     arrondi = valeur.normalize()
     if arrondi == arrondi.to_integral_value():
@@ -159,66 +240,14 @@ def executer(contexte: ContexteAudit, precedents: list[Anomalie] | None = None) 
             cibles_vides.append((bloc, figee))
             continue
         if valeur is None:
-            anomalies.append(
-                Anomalie(
-                    code="capital_figee_illisible",
-                    message_court="Capital enregistré illisible",
-                    message=(
-                        f"Le capital enregistré pour « {figee.nom_variable} » est "
-                        f"« {figee.valeur} », qui n'est pas un nombre. Ce bloc n'a pas "
-                        f"été comparé au profil."
-                    ),
-                    gravite=GRAVITE_IMPORTANT,
-                    code_controle=CODE_CONTROLE,
-                    famille=FAMILLE_OBS,
-                    cible_type=CIBLE_VALEUR,
-                    cible=figee.code_section,
-                    cible_libelle=bloc.titre,
-                    champ=figee.nom_variable,
-                    valeur_actuelle=str(figee.valeur),
-                    qui_intervient=QUI_ENTREPRENEUR,
-                    source=SOURCE_CODE,
-                    confiance=CONFIANCE_HAUTE,
-                    incertitude="La valeur enregistrée n'a pas pu être lue comme un nombre.",
-                )
-            )
+            # Valeur enregistrée illisible (ni nombre, ni placeholder) : non
+            # vérifiable ici. C-04 la signale (`identite_non_comparable`) quand
+            # le profil a un capital à lui opposer.
             continue
 
         valeurs_figees.append(valeur)
 
-        # --- 1. le profil a-t-il bouge depuis la generation ? -------------
-        if contexte.profil.capital_social is not None:
-            ecart = valeur - contexte.profil.capital_social
-            if abs(ecart) > _TOLERANCE:
-                anomalies.append(
-                    Anomalie(
-                        code="capital_divergent",
-                        message_court="Capital différent du profil",
-                        message=(
-                            f"Le document a été généré avec un capital de "
-                            f"{_formatter(valeur)}, votre profil indique "
-                            f"{_formatter(contexte.profil.capital_social)}, soit un écart "
-                            f"de {_formatter(abs(ecart))}."
-                        ),
-                        gravite=GRAVITE_IMPORTANT,
-                        code_controle=CODE_CONTROLE,
-                        famille=FAMILLE_OBS,
-                        cible_type=CIBLE_ARTICLE,
-                        cible=bloc.code_section,
-                        cible_libelle=bloc.titre,
-                        champ=figee.nom_variable,
-                        valeur_actuelle=_formatter(valeur),
-                        qui_intervient=QUI_ENTREPRENEUR,
-                        source=SOURCE_CODE,
-                        confiance=CONFIANCE_HAUTE,
-                        notes=[
-                            "Valeur figée à la génération : c'est le document, et non une "
-                            "erreur de lecture, qui diffère du profil.",
-                        ],
-                    )
-                )
-
-    # --- 2. le capital figé est-il dit quelque part dans le document ? ---
+    # --- le capital figé est-il dit quelque part dans le document ? ---
     # Question EXISTENTIELLE, et non « tout montant vaut le capital » : un
     # bloc d'apports contient le capital, chaque apport, le surplus et la valeur
     # nominale. Comparer chacun au capital ne produit que du bruit.
@@ -308,4 +337,9 @@ def executer(contexte: ContexteAudit, precedents: list[Anomalie] | None = None) 
                     ],
                 )
             )
+
+    # --- l'identite arithmetique : actions x valeur nominale = capital ---
+    identite = _identite_actions(contexte, valeurs_figees, portees)
+    if identite is not None:
+        anomalies.append(identite)
     return anomalies

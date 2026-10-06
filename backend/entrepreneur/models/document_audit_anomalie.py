@@ -44,9 +44,15 @@ from backend.shared.database import Base
 class DocumentAuditAnomalie(Base):
     __tablename__ = "document_audit_anomalies"
     __table_args__ = (
-        UniqueConstraint("audit_id", "code", "cible", "champ", name="uq_doc_audit_anon"),
+        # NULLS NOT DISTINCT comme en base (migration `c3e7a91b4d25`) : deux constats sans `champ`
+        # sur la même cible se heurtent. Sans ce drapeau, le modèle mentait sur la base.
+        UniqueConstraint("audit_id", "code", "cible", "champ", name="uq_doc_audit_anon",
+                         postgresql_nulls_not_distinct=True),
         CheckConstraint(
             "gravite IN ('bloquant','important','mineur')", name="ck_doc_audit_anon_gravite"
+        ),
+        CheckConstraint(
+            "famille IN ('INT','OBS','LEG')", name="ck_doc_audit_anon_famille"
         ),
         CheckConstraint(
             "source IN ('code','llm','les_deux')", name="ck_doc_audit_anon_source"
@@ -79,16 +85,28 @@ class DocumentAuditAnomalie(Base):
     code_controle: Mapped[str] = mapped_column(String(10), nullable=False)
     """`C-01`..`C-12`. Tracabilite : permet de rejouer un rapport contre une
     autre version de prompt et de mesurer la difference."""
+    famille: Mapped[str] = mapped_column(String(3), nullable=False)
+    """`INT` | `OBS` | `LEG` : a quelle question l'anomalie repond (le document
+    se contredit-il / correspond-il encore au projet / manque-t-il une mention
+    legale). Sans valeur par defaut, voir la migration `f3a8d2c6b1e4`."""
     # -- ou cliquer -------------------------------------------------------
     cible_type: Mapped[str] = mapped_column(String(20), nullable=False)
     """`article` | `clause` | `valeur` | `document` | `page`."""
     cible: Mapped[str | None] = mapped_column(String(255), nullable=True)
     """`code_section` du gabarit. Renseigne par le rattachement de la phase 1 ;
     c'est ce qui permet au frontend d'ouvrir le bon ecran de redaction."""
-    cible_libelle: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    cible_libelle: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """`Text` et non `String(255)` : « Article N › clause (page N) » avec de longs titres
+    imprimés dépasse 255 caractères, et Postgres refuserait la ligne : le rapport entier
+    échouerait. Migration `f8c2d5a7b913`."""
+    cibles_additionnelles: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    """Les blocs en conflit en plus de `cible` (INT-3 : toujours au moins deux).
+    `cible` reste le bloc principal, comme pour les contrôles a une seule cible."""
     # -- quoi, et pourquoi -------------------------------------------------
     gravite: Mapped[str] = mapped_column(String(20), nullable=False)
-    message_court: Mapped[str] = mapped_column(String(255), nullable=False)
+    message_court: Mapped[str] = mapped_column(Text, nullable=False)
+    """Huit mots au plus (règle du rapport), mais un marqueur de C-11 y est remplacé par
+    un titre imprimé, de longueur libre : `Text` pour ne jamais faire échouer l'audit."""
     message: Mapped[str] = mapped_column(Text, nullable=False)
     base_legale: Mapped[str | None] = mapped_column(Text, nullable=True)
     """Seulement si la reference a ete retrouvee dans `clause_validity_criteria`
@@ -96,6 +114,10 @@ class DocumentAuditAnomalie(Base):
     pas verifiable, elle est supprimee et l'incertitude renseigne le vide."""
     champ: Mapped[str | None] = mapped_column(String(255), nullable=True)
     valeur_actuelle: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """La valeur imprimee / figee dans le document."""
+    valeur_vivante: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """La valeur actuelle du profil du projet (OBS) : « imprime Paris /
+    actuellement Lyon », au lieu de la noyer dans le texte libre de `message`."""
     correction_proposee: Mapped[str | None] = mapped_column(Text, nullable=True)
     reformulation_proposee: Mapped[str | None] = mapped_column(Text, nullable=True)
     qui_intervient: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -124,6 +146,9 @@ class DocumentAuditAnomalie(Base):
     modifie jamais un document genere : il prepare, l'humain applique, et un
     NOUVEAU document est genere."""
     notes: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    explication: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """Spec 4.B : « pourquoi c'est un problème », ecrit par le tool d'explication
+    en 2e temps. NULL = pas d'explication. Jamais une correction, jamais un fait."""
 
     @property
     def est_ouvrable(self) -> bool:

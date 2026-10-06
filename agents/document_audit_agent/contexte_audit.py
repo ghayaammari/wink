@@ -28,6 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from typing import Callable
 
 from agents.document_audit_agent.valeurs_document import PontValeurs, ValeurFigee
 from agents.shared.document_processing.document_instance.instance import InstanceDocument
@@ -50,10 +51,30 @@ class ProfilEntrepreneur:
     capital_social: Decimal | None = None
     nombre_actions: int | None = None
     valeur_nominale: Decimal | None = None
+    objet_social: str | None = None
+    duree_societe: int | None = None
+    sigle: str | None = None
+    raison_d_etre: str | None = None
+    objectifs_ess: str | None = None
     # (nom, pourcentage de capital, type d'apport, est Partie au pacte)
     associes: list[tuple[str, Decimal | None, str | None, bool]] = field(default_factory=list)
+    associes_details: list[dict] = field(default_factory=list)
+    """Les champs personnels VIVANTS de chaque associé, pour C-05 (comparaison
+    avec l'en-tête imprimé). Un dict par associé : `noms` (nom_complet,
+    dénomination), `type_personne`, puis selon le type `date_naissance` (date),
+    `lieu_naissance`, `adresse`, `situation_et_regime_matrimonial` ou
+    `type_societe`, `capital_social`, `siege_social`, `lieu_immatriculation`,
+    `numero_siren`, `representant` ("prénom nom", `None` si l'un manque comme
+    chez le générateur), `representant_qualite`. Liste à part de `associes` :
+    ce tuple à 4 champs sert déjà à trois contrôles, on ne le change pas."""
     # (role, nom, duree des fonctions)
     dirigeants: list[tuple[str, str | None, str | None]] = field(default_factory=list)
+    officiers_pm: dict[str, dict] = field(default_factory=dict)
+    """Les données VIVANTES du mandataire personne morale, par rôle (aujourd'hui
+    `president` seulement) : `{denomination_sociale, forme_juridique,
+    capital_social, siege_social, siren, representant, adresse}`. Vide si le
+    mandat n'existe pas ou n'est pas tenu par une personne morale. Voir
+    `champs_vivants_officier_pm`."""
     representants: list[str] = field(default_factory=list)
     """Les personnes designees comme representant legal d'un associe ou d'un
     dirigeant.
@@ -68,6 +89,38 @@ class ProfilEntrepreneur:
 
     def nom_dirigeants(self) -> set[str]:
         return {nom.strip().lower() for _role, nom, _d in self.dirigeants if nom}
+
+
+def champs_vivants_officier_pm(officier, associe=None) -> dict | None:
+    """Les valeurs VIVANTES d'un mandataire personne morale, lues comme le
+    générateur les lit (`_resoudre_variables_officiers_pm_statuts`).
+
+    Anti-redondance : si le mandataire est lui-même un associé (`associe`
+    fourni), ses champs vivent sur `project_associates`, pas sur
+    `company_officers`. Le représentant, lui, n'existe que sur le mandat. Comparer
+    au mauvais endroit produirait une fausse divergence sur chaque dossier où le
+    président est aussi associé.
+
+    `associe` fourni mais pas une personne morale : `None` (incohérence de
+    données, le générateur ne résout rien non plus). Duck-typé : aucun import de
+    modèle, l'agent ne lit jamais la base.
+    """
+    if associe is not None and getattr(associe, "type_personne", None) != "personne_morale":
+        return None
+    source = associe if associe is not None else officier
+    prenom = getattr(officier, "representant_prenom", None) or ""
+    nom = getattr(officier, "representant_nom", None) or ""
+    return {
+        # Mêmes colonnes que le générateur : une colonne absente de `source`
+        # (ex. `forme_juridique` sur un associé) vaut `None`, comme chez lui.
+        "denomination_sociale": getattr(source, "denomination_sociale", None),
+        "forme_juridique": getattr(source, "forme_juridique", None),
+        "capital_social": getattr(source, "capital_social", None),
+        "siege_social": getattr(source, "siege_social", None),
+        "siren": getattr(source, "siren", None),
+        "representant": f"{prenom} {nom}".strip() or None,
+        "adresse": getattr(source, "adresse", None),
+    }
 
 
 # Les comportements de section qui doivent produire une valeur.
@@ -117,6 +170,19 @@ class BlocAudite:
                 return figee
         return None
 
+    def valeurs_nommees(self, noms: tuple[str, ...], *, suffixe: bool = False) -> list[ValeurFigee]:
+        """Toutes les valeurs figées de ce bloc dont le nom est dans `noms`.
+
+        `suffixe=True` accepte le suffixe `#N` des variables répétées par
+        associé (`valeur_nominale#2` est bien `valeur_nominale`). Sans lui, la
+        correspondance est exacte : `nombre_actions` (le total de l'Article 6)
+        n'est pas `nombre_actions#1` (le calcul propre à un associé).
+        """
+        return [
+            f for f in self.valeurs
+            if (f.nom_variable.split("#", 1)[0] if suffixe else f.nom_variable) in noms
+        ]
+
     def valeurs_texte(self) -> dict[str, str]:
         return {v.nom_variable: (v.valeur or "") for v in self.valeurs}
 
@@ -146,10 +212,44 @@ class ContexteAudit:
     `contract_clause_library`, donc du **modèle** et non de la session — c'est ce
     qui rend l'adaptateur possible. `object` en annotation pour que l'agent
     n'importe pas la classe d'un autre agent : il ne fait que la transmettre."""
+    appel_llm: Callable[[str, str], str] | None = None
+    """Le client LLM, INJECTÉ par le backend (jamais importé par l'agent). `None`
+    : les contrôles LLM (C-01, C-11) ne s'exécutent pas et le disent."""
+    cache_llm: object | None = None
+    """Un `CacheJugements` (voir `llm_commun`) : relire plutôt que rappeler le
+    modèle garantit qu'un même document donne le même rapport (1-P.1)."""
     obligations: list[dict] = field(default_factory=list)
     """Les lignes de `obligations_documentaire` pour ce type de document. Vide
     aujourd'hui : la collecte est la phase 4. Un controle qui ne trouve rien a
     énumérer doit le DIRE, pas passer pour « tout est en ordre »."""
+    regles_conflict: list[dict] = field(default_factory=list)
+    """Les lignes de `regles_conflict` (C-11) : `code_regle`, `description_regle`,
+    `exemple`, `base_legale` (None pour un principe de doctrine). Dans l'ordre
+    fixe de `CODES_REGLE_CONFLICT`, pour que le prompt soit identique d'un audit
+    à l'autre. Vide = table non alimentée : C-11 doit alors le DIRE, pas passer
+    pour « aucune contradiction »."""
+
+    details_controles: dict[str, str] = field(default_factory=dict)
+    """`{code_controle: phrase}` posé PAR un contrôle LLM pendant son exécution, lu
+    par le runner pour renseigner le détail de son entrée de périmètre. Sert à
+    dire ce qui a été écarté sans devenir une anomalie (C-11 : « 2 rapprochements
+    écartés comme complémentaires »). Le contrat `executer(...) -> list[Anomalie]`
+    reste inchangé."""
+
+    signaler_avancement: Callable[[int, int], None] | None = None
+    """`(fait, total)` : posé par le runner LLM avant chaque contrôle, appelé par le
+    contrôle après chaque lot. `None` = personne n'écoute (tests, usage hors backend).
+    Les contrôles passent par `avancer`, qui ne lève jamais."""
+
+    def avancer(self, fait: int, total: int) -> None:
+        """Signale « `fait` lots sur `total` » à qui écoute. Ne lève jamais : un défaut
+        d'affichage de la progression ne doit pas interrompre un contrôle."""
+        if self.signaler_avancement is None:
+            return
+        try:
+            self.signaler_avancement(fait, total)
+        except Exception:  # noqa: BLE001
+            pass
 
     # ---------------------------------------------------------------- acces
 
@@ -192,6 +292,7 @@ class ContexteAudit:
                 "blocs_audites": len(self.blocs),
                 "valeurs_figees": sum(len(b.valeurs) for b in self.blocs),
                 "obligations": len(self.obligations),
+                "regles_conflict": len(self.regles_conflict),
             }
         )
         return instance
@@ -202,12 +303,14 @@ class ContexteAudit:
             f"{len(self.blocs)} blocs, "
             f"{sum(len(b.valeurs) for b in self.blocs)} valeurs figées, "
             f"{len(self.obligations)} obligation(s), "
+            f"{len(self.regles_conflict)} règle(s) de conflit, "
             f"capital profil {self.profil.capital_social}"
         )
 
 
 def depuis_instance(db, instance: InstanceDocument, profil: ProfilEntrepreneur,
-                    obligations: list[dict] | None = None, clauses: dict | None = None) -> ContexteAudit:
+                    obligations: list[dict] | None = None, clauses: dict | None = None,
+                    regles_conflict: list[dict] | None = None) -> ContexteAudit:
     """Construit le contexte. La SEULE fonction qui lit la base pour l'audit.
 
     Trois lectures au total, quel que soit le nombre de blocs : le gabarit, les
@@ -257,4 +360,5 @@ def depuis_instance(db, instance: InstanceDocument, profil: ProfilEntrepreneur,
         valeurs_par_section=pont.valeurs_par_section,
         clauses=clauses or {},
         obligations=obligations or [],
+        regles_conflict=regles_conflict or [],
     )
