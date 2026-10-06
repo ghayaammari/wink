@@ -1,0 +1,49 @@
+{
+  "methode": "manuel",
+  "redige_le": "2026-10-04",
+  "_commentaire": "Rédigé à la main (Claude) à partir des textes de legal_texts (1189, 1192, 1194), relus par l'utilisateur. Les extraits sont copiés tels quels et vérifiés par le seed. specifique n'a aucun article : principe de doctrine, base_legale NULL. recence et generalite écartées volontairement (voir CODES_REGLE_CONFLICT). Non relu par un juriste.",
+  "regles": [
+    {
+      "code_regle": "specifique",
+      "description_regle": "Quand deux clauses portent sur le même sujet, celle qui vise un cas précis l'emporte sur celle qui pose une règle générale. Une clause générale ne s'étend pas à un cas que le document traite précisément ailleurs.",
+      "exemple": "Article 5 : « les actions sont librement cessibles ». Article 12 : « les actions du Président sont soumises à agrément ». L'article 12 s'applique au Président.",
+      "sources": []
+    },
+    {
+      "code_regle": "complementaire",
+      "description_regle": "Les deux clauses ne se contredisent pas : lues ensemble, elles décrivent deux aspects d'une même règle. Ce n'est pas une contradiction, il n'y a rien à corriger.",
+      "exemple": "Article 8 : « le gérant peut engager la société jusqu'à 10 000 € ». Article 15 : « au-delà de 10 000 €, l'accord des associés est requis ». Les deux articles décrivent les deux côtés d'un même seuil.",
+      "sources": [
+        {
+          "code_source": "Code civil",
+          "article_numero": "1189",
+          "extrait_source": "Toutes les clauses d'un contrat s'interprètent les unes par rapport aux autres, en donnant à chacune le sens qui respecte la cohérence de l'acte tout entier."
+        }
+      ]
+    },
+    {
+      "code_regle": "silence",
+      "description_regle": "Une clause ne dit rien sur un point que l'autre traite : ce n'est pas une contradiction, c'est un vide. Le contrat s'applique avec ce que la loi, l'usage ou l'équité y ajoutent.",
+      "exemple": "Une clause fixe la durée à 10 ans ; la clause de sortie d'un associé ne dit rien sur ce qui se passe après la dixième année. Ce n'est pas une contradiction, seulement un silence.",
+      "sources": [
+        {
+          "code_source": "Code civil",
+          "article_numero": "1194",
+          "extrait_source": "Les contrats obligent non seulement à ce qui y est exprimé, mais encore à toutes les suites que leur donnent l'équité, l'usage ou la loi."
+        }
+      ]
+    },
+    {
+      "code_regle": "redaction_ecrit",
+      "description_regle": "Une clause claire et précise ne se réinterprète pas : son texte écrit prime sur une intention supposée ou sur ce que d'autres passages laissent entendre.",
+      "exemple": "Une clause dit « capital de 10 000 € » ; un autre passage laisse entendre un montant différent par un calcul indirect. Le montant écrit explicitement (10 000 €) prime.",
+      "sources": [
+        {
+          "code_source": "Code civil",
+          "article_numero": "1192",
+          "extrait_source": "On ne peut interpréter les clauses claires et précises à peine de dénaturation."
+        }
+      ]
+    }
+  ]
+}

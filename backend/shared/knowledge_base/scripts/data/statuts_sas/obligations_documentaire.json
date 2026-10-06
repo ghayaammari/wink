@@ -1,0 +1,21 @@
+{
+  "_commentaire": "Checklist légale des statuts de SAS (contrôle C-01, famille LEG). Sources : Code civil art. 1835 et 1838, Code de commerce L210-2, L227-5, L227-6, L227-9, R224-2 (recoupées avec la fiche « mentions obligatoires des statuts » du greffe du tribunal de commerce de Paris et lecoindesentrepreneurs.fr). Non relue par un juriste. R224-2 est un article de la partie réglementaire des sociétés anonymes ; son application à la SAS (par renvoi de L227-1) est à faire confirmer.",
+  "document_type": "statuts",
+  "obligations": [
+    {"obligation": "La forme de la société (société par actions simplifiée) est indiquée.", "base_legale": "C. civ. art. 1835 ; C. com. L210-2"},
+    {"obligation": "La durée de la société est fixée, sans excéder 99 ans.", "base_legale": "C. civ. art. 1835 et 1838 ; C. com. L210-2"},
+    {"obligation": "La dénomination sociale est indiquée.", "base_legale": "C. civ. art. 1835 ; C. com. L210-2"},
+    {"obligation": "Le siège social est indiqué.", "base_legale": "C. civ. art. 1835 ; C. com. L210-2"},
+    {"obligation": "L'objet social est défini.", "base_legale": "C. civ. art. 1835 ; C. com. L210-2"},
+    {"obligation": "Le montant du capital social est indiqué.", "base_legale": "C. civ. art. 1835 ; C. com. L210-2"},
+    {"obligation": "Les apports de chaque associé sont déterminés (identité de l'apporteur, nature et montant de l'apport).", "base_legale": "C. civ. art. 1835"},
+    {"obligation": "Le nombre d'actions et leur répartition sont indiqués.", "base_legale": "C. com. R224-2"},
+    {"obligation": "La forme des actions (nominatives) est précisée.", "base_legale": "C. com. R224-2"},
+    {"obligation": "Les conditions dans lesquelles la société est dirigée sont fixées.", "base_legale": "C. com. L227-5"},
+    {"obligation": "Les conditions de désignation du président sont fixées.", "base_legale": "C. com. L227-6"},
+    {"obligation": "Les décisions qui doivent être prises collectivement par les associés sont déterminées, avec leurs formes et conditions.", "base_legale": "C. com. L227-9"},
+    {"obligation": "La composition et le fonctionnement des organes de la société sont décrits.", "base_legale": "C. com. R224-2"},
+    {"obligation": "Les règles de répartition des bénéfices et de dotation des réserves sont prévues.", "base_legale": "C. com. R224-2"},
+    {"obligation": "L'identité de toutes les personnes signataires des statuts est indiquée.", "base_legale": "C. com. R224-2"}
+  ]
+}

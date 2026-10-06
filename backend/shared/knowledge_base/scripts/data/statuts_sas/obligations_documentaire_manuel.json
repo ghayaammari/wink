@@ -1,0 +1,111 @@
+{
+  "document_type": "statuts",
+  "methode": "manuel",
+  "redige_le": "2026-10-04",
+  "_commentaire": "Rédigé à la main (Claude) après lecture du texte brut de legal_texts. Chaque extrait_source est copié tel quel de l'article ; il est vérifié par code (agents/ingestion/obligations_extraction_service.verifier_extrait). Écartées volontairement : obligations conditionnelles (R224-2 3°, 4°, 5° ; L227-9 al. 3 associé unique) et facultatives (L227-6 directeur général). Non relu par un juriste.",
+  "obligations": [
+    {
+      "obligation": "Les statuts déterminent la forme de la société.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L210-2", "extrait_source": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts de la société."},
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent la durée de la société, qui ne peut excéder quatre-vingt-dix-neuf ans.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L210-2", "extrait_source": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts de la société."},
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."},
+        {"code_source": "Code civil", "article_numero": "1838", "extrait_source": "La durée de la société ne peut excéder quatre-vingt-dix-neuf ans."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent la dénomination sociale.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L210-2", "extrait_source": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts de la société."},
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent le siège social.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L210-2", "extrait_source": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts de la société."},
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent l'objet social.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L210-2", "extrait_source": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts de la société."},
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent le montant du capital social.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L210-2", "extrait_source": "La forme, la durée qui ne peut excéder quatre-vingt-dix-neuf ans, la dénomination sociale, le siège social, l'objet social et le montant du capital social sont déterminés par les statuts de la société."},
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent les apports de chaque associé.",
+      "sources": [
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent les modalités de fonctionnement de la société.",
+      "sources": [
+        {"code_source": "Code civil", "article_numero": "1835", "extrait_source": "Ils déterminent, outre les apports de chaque associé, la forme, l'objet, l'appellation, le siège social, le capital social, la durée de la société et les modalités de son fonctionnement."}
+      ]
+    },
+    {
+      "obligation": "Les statuts indiquent, pour chaque catégorie d'actions émises, le nombre d'actions, la nature des droits particuliers qui y sont attachés et la part de capital social qu'elle représente ou la valeur nominale des actions qui la composent.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "R224-2", "extrait_source": "Pour chaque catégorie d'actions émises, le nombre d'actions et la nature des droits particuliers attachés à celles-ci et, selon le cas, la part de capital social qu'elle représente ou la valeur nominale des actions qui la composent"}
+      ]
+    },
+    {
+      "obligation": "Les statuts indiquent la forme des actions : exclusivement nominative, ou nominative ou au porteur.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "R224-2", "extrait_source": "La forme, soit exclusivement nominative, soit nominative ou au porteur, des actions"}
+      ]
+    },
+    {
+      "obligation": "Les statuts fixent les conditions dans lesquelles la société est dirigée.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L227-5", "extrait_source": "Les statuts fixent les conditions dans lesquelles la société est dirigée."}
+      ]
+    },
+    {
+      "obligation": "Les statuts prévoient les conditions de désignation du président, qui représente la société à l'égard des tiers.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L227-6", "extrait_source": "La société est représentée à l'égard des tiers par un président désigné dans les conditions prévues par les statuts."}
+      ]
+    },
+    {
+      "obligation": "Les statuts déterminent les décisions qui doivent être prises collectivement par les associés, dans les formes et conditions qu'ils prévoient.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "L227-9", "extrait_source": "Les statuts déterminent les décisions qui doivent être prises collectivement par les associés dans les formes et conditions qu'ils prévoient."}
+      ]
+    },
+    {
+      "obligation": "Les statuts contiennent des stipulations sur la composition, le fonctionnement et les pouvoirs des organes de la société.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "R224-2", "extrait_source": "Les stipulations relatives à la composition, au fonctionnement et aux pouvoirs des organes de la société"}
+      ]
+    },
+    {
+      "obligation": "Les statuts contiennent des dispositions sur la répartition du résultat, la constitution de réserves et la répartition du boni de liquidation.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "R224-2", "extrait_source": "Les dispositions relatives à la répartition du résultat, à la constitution de réserves et à la répartition du boni de liquidation"}
+      ]
+    },
+    {
+      "obligation": "Les statuts indiquent l'identité de toutes les personnes, physiques ou morales, qui les ont signés ou au nom de qui ils ont été signés.",
+      "sources": [
+        {"code_source": "Code de commerce", "article_numero": "R224-2", "extrait_source": "L'identité de toutes personnes physiques ou morales qui ont signé ou au nom de qui ont été signés les statuts ou le projet de statuts"}
+      ]
+    }
+  ]
+}
