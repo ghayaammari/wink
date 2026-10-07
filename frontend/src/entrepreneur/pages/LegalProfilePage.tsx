@@ -123,7 +123,7 @@ export default function LegalProfilePage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-coral-600 hover:text-white disabled:opacity-50"
         >
           {isSubmitting ? "Enregistrement..." : "Continuer"}
         </button>

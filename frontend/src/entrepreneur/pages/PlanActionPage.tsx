@@ -16,10 +16,11 @@ import {
   type RoadmapItemSettableStatut,
 } from "../api/roadmapApi"
 import GroupeNodes from "../components/roadmap/GroupeNodes"
-import RoadmapPathView from "../components/roadmap/RoadmapPathView"
+import RoadmapRoadView from "../components/roadmap/RoadmapRoadView"
 import RoadmapViewToggle from "../components/roadmap/RoadmapViewToggle"
 import StepDetailPopup from "../components/roadmap/StepDetailPopup"
 import type { RoadmapViewMode } from "../components/roadmap/roadmapLayout"
+import { buildRoadmapProgress } from "../components/roadmap/roadmapPhases"
 
 type LoadState = "loading" | "ready" | "not_applicable" | "error"
 
@@ -34,11 +35,12 @@ type LoadState = "loading" | "ready" | "not_applicable" | "error"
  * GET /projects/me plutôt que via MyProjectLayout — cette page n'est pas
  * dans le sous-arbre "Mon projet" (nav de premier niveau, voir App.tsx).
  *
- * Trois modes d'affichage au choix (RoadmapViewToggle) : "Graphe" et
- * "Sentier vertical" (cartes de phase repliables, voir GroupeNodes +
- * roadmapLayout.computeGroupLayout) et "Parcours" (chemin vertical continu
- * sans accordéon, voir RoadmapPathView + roadmapLayout.computeFullPathLayout).
- * Popup de détail commun aux trois (StepDetailPopup) qui porte les actions
+ * Deux modes d'affichage au choix (RoadmapViewToggle) : "Parcours" (par
+ * défaut — route sinueuse par phases sur grand écran, route verticale en
+ * accordéon sur mobile, voir RoadmapRoadView) et "Graphe" (cartes de phase
+ * repliables avec les dépendances, voir GroupeNodes +
+ * roadmapLayout.computeGroupLayout). Popup de détail commun aux deux
+ * (StepDetailPopup) qui porte les actions
  * (marquer fait, déposer une preuve) — ces actions ne sont plus inline dans
  * la liste comme avant.
  */
@@ -49,7 +51,7 @@ export default function PlanActionPage() {
   const [items, setItems] = useState<RoadmapItemRead[]>([])
   const [nameAvailabilityHistory, setNameAvailabilityHistory] = useState<NameAvailabilityCheckRead[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [viewMode, setViewMode] = useState<RoadmapViewMode>("graphe")
+  const [viewMode, setViewMode] = useState<RoadmapViewMode>("parcours")
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
 
   async function refresh() {
@@ -100,7 +102,7 @@ export default function PlanActionPage() {
   function handleSelectNode(nodeId: string) {
     // Toggle : recliquer sur le nœud déjà sélectionné referme le popup, au
     // lieu de le rouvrir sur le même item — comportement attendu pour les
-    // trois vues (Graphe, Sentier, Parcours), qui partagent toutes ce même
+    // deux vues (Parcours, Graphe), qui partagent toutes ce même
     // handler plutôt que de dupliquer la logique dans StepNode/PathStepCard.
     setSelectedNodeId((current) => (current === nodeId ? null : nodeId))
   }
@@ -130,17 +132,26 @@ export default function PlanActionPage() {
   }
 
   const groupes = Array.from(new Set(items.map((item) => item.groupe)))
+  const { doneCount, total, nextItem } = buildRoadmapProgress(items)
   const selectedItem = items.find((item) => item.node_id === selectedNodeId) ?? null
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-gray-900">Plan d'action</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl leading-8 font-bold tracking-tight text-balance text-navy-900 lg:text-[28px] lg:leading-9">
+            Plan d'action
+          </h1>
+          <p className="mt-1.5 text-[15px] leading-[22px] text-navy-900/70">
+            {doneCount} {doneCount > 1 ? "étapes faites" : "étape faite"} sur {total}.
+            {nextItem && ` Prochaine étape : ${nextItem.node_snapshot.nom}.`}
+          </p>
+        </div>
         <RoadmapViewToggle value={viewMode} onChange={setViewMode} />
       </div>
 
       {viewMode === "parcours" ? (
-        <RoadmapPathView items={items} selectedNodeId={selectedNodeId} onSelectNode={handleSelectNode} />
+        <RoadmapRoadView items={items} onSelectNode={handleSelectNode} />
       ) : (
         <div className="flex flex-col gap-3">
           {groupes.map((groupe, index) => (
@@ -148,7 +159,7 @@ export default function PlanActionPage() {
               key={groupe}
               groupe={groupe}
               items={items.filter((item) => item.groupe === groupe)}
-              viewMode={viewMode}
+              viewMode="graphe"
               selectedNodeId={selectedNodeId}
               onSelectNode={handleSelectNode}
               defaultOpen={index === 0}

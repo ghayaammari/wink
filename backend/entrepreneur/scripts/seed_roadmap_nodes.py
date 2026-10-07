@@ -1,6 +1,6 @@
 """Seed idempotent de `roadmap_nodes`/`roadmap_node_dependencies` depuis le JSON
 
-source (`data/wink_roadmap_creation_juridique.json`), puis génération/upsert de
+source (`data/wink_roadmap_creation_juridique_v2.json`), puis génération/upsert de
 l'embedding de chaque nœud dans `content_embeddings` (service 1.1.x, Groupe 1).
 
 Lancement : `python -m backend.entrepreneur.scripts.seed_roadmap_nodes` depuis
@@ -10,6 +10,11 @@ Idempotent par construction : upsert par `id` (clé métier du JSON, pas un UUID
 généré) — relancer ce script après une correction du JSON met à jour les nœuds
 existants au lieu d'échouer sur un doublon de clé primaire, et resynchronise
 les dépendances (ajout/suppression) plutôt que de seulement en ajouter.
+
+Purge : les nœuds présents en base mais ABSENTS du JSON sont supprimés (avec leurs
+embeddings ; dépendances et items de roadmap des projets partent en cascade côté
+base). Le JSON est la source de vérité : sans purge, une refonte de la roadmap
+laisserait les anciennes étapes affichées à côté des nouvelles.
 
 Une seule transaction, commit unique à la fin : soit tout le seed réussit, soit
 rien n'est écrit — évite un état à moitié chargé si le script plante au milieu
@@ -21,12 +26,14 @@ from pathlib import Path
 
 from agents.ingestion.embedding_service import embed_texts
 from agents.config.loader import get_llm_config
+from backend.entrepreneur.models.notification import Notification
 from backend.entrepreneur.models.roadmap_node import RoadmapNode
 from backend.entrepreneur.models.roadmap_node_dependency import RoadmapNodeDependency
+from backend.entrepreneur.models.startup_roadmap_item import StartupRoadmapItem
 from backend.shared.database import SessionLocal
-from backend.shared.knowledge_base.services.content_embeddings_service import upsert_embedding
+from backend.shared.knowledge_base.services.content_embeddings_service import delete_for_source, upsert_embedding
 
-_DATA_PATH = Path(__file__).parent / "data" / "wink_roadmap_creation_juridique.json"
+_DATA_PATH = Path(__file__).parent / "data" / "wink_roadmap_creation_juridique_v2.json"
 
 # Contenu concaténé pour l'embedding — un seul chunk par nœud (décision actée, voir
 # DECISIONS.md). "texte_aplati" et non un nom de champ unique (contrairement à
@@ -45,7 +52,12 @@ class SeedError(Exception):
 def _load_nodes() -> list[dict]:
     with open(_DATA_PATH, encoding="utf-8") as f:
         data = json.load(f)
-    return data["noeuds"]
+    nodes = data["noeuds"]
+    if not nodes:
+        # Garde-fou : la purge supprime tout nœud absent du JSON. Un fichier vide
+        # ou tronqué par erreur viderait donc toute la roadmap.
+        raise SeedError("Le JSON ne contient aucun nœud : seed annulé pour ne pas vider la roadmap.")
+    return nodes
 
 
 def _validate_graph(nodes: list[dict]) -> None:
@@ -113,6 +125,8 @@ def _upsert_node(db, node: dict, ordre: int) -> RoadmapNode:
         source_legale=node.get("source_legale"),
         applicable_if=node.get("applicable_if") or {},
         bloquant=node.get("bloquant", True),
+        preuve_requise=node.get("preuve_requise", False),
+        preuve_attendue=node.get("preuve_attendue"),
         parallele_avec=node.get("parallele_avec") or [],
         recommande_avant=node.get("recommande_avant") or [],
     )
@@ -152,6 +166,35 @@ def _sync_dependencies(db, node: dict) -> None:
         db.add(RoadmapNodeDependency(node_id=node["id"], depends_on_node_id=dep_id))
 
 
+def _purge_stale_nodes(db, nodes: list[dict]) -> tuple[list[str], int]:
+    """Supprime les nœuds en base absents du JSON. Retourne (ids supprimés, nb d'items
+    de projets supprimés en cascade).
+
+    - `notifications.node_id_suivant` est une FK SANS `ondelete` (voir
+      models/notification.py : une notification ne doit pas disparaître avec le
+      nœud) : on met la colonne à NULL avant, sinon le DELETE échouerait.
+    - `content_embeddings` n'a pas de FK vers `roadmap_nodes` (source_id texte
+      libre) : les embeddings des nœuds supprimés se nettoient à la main.
+    - `roadmap_node_dependencies` et `startup_roadmap_items` partent en cascade
+      (ON DELETE CASCADE). Les items supprimés portent la progression des projets
+      sur les anciennes étapes : c'est voulu après une refonte, mais compté et
+      affiché pour que ce ne soit pas silencieux.
+    """
+    wanted = {n["id"] for n in nodes}
+    stale = [row.id for row in db.query(RoadmapNode.id).filter(~RoadmapNode.id.in_(wanted))]
+    if not stale:
+        return [], 0
+
+    items_lost = db.query(StartupRoadmapItem).filter(StartupRoadmapItem.node_id.in_(stale)).count()
+    db.query(Notification).filter(Notification.node_id_suivant.in_(stale)).update(
+        {Notification.node_id_suivant: None}, synchronize_session=False
+    )
+    for node_id in stale:
+        delete_for_source(db, source_type="roadmap_node", source_id=node_id)
+    db.query(RoadmapNode).filter(RoadmapNode.id.in_(stale)).delete(synchronize_session=False)
+    return stale, items_lost
+
+
 def run() -> None:
     nodes = _load_nodes()
     _validate_graph(nodes)
@@ -163,6 +206,8 @@ def run() -> None:
         for ordre, node in enumerate(nodes):
             _upsert_node(db, node, ordre)
         db.flush()  # les FK de roadmap_node_dependencies exigent que les nœuds existent déjà
+
+        stale_ids, items_lost = _purge_stale_nodes(db, nodes)
 
         for node in nodes:
             _sync_dependencies(db, node)
@@ -188,6 +233,11 @@ def run() -> None:
 
         db.commit()
         print(f"OK — {len(nodes)} nœuds upsertés, dépendances resynchronisées, {len(nodes)} embeddings upsertés.")
+        if stale_ids:
+            print(
+                f"Purge — {len(stale_ids)} ancien(s) nœud(s) supprimé(s) : {', '.join(stale_ids)} "
+                f"({items_lost} étape(s) de projets supprimée(s) en cascade)."
+            )
     except Exception:
         db.rollback()
         raise

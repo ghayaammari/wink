@@ -2,7 +2,14 @@ import { useEffect, useState } from "react"
 import { ApiError } from "../../shared/api/authApi"
 import { useAuth } from "../../shared/context/AuthContext"
 import { getMyProject, type ProjectRead } from "../api/projectApi"
-import { WIZARD_STEP_LABELS, type WizardStep, useOnboardingWizard } from "../context/OnboardingWizardContext"
+import OnboardingShell from "../../shared/components/onboarding/OnboardingShell"
+import type { StepItem } from "../../shared/components/onboarding/StepList"
+import {
+  WIZARD_STEP_DESCRIPTIONS,
+  WIZARD_STEP_LABELS,
+  type WizardStep,
+  useOnboardingWizard,
+} from "../context/OnboardingWizardContext"
 import LegalProfilePage from "../pages/LegalProfilePage"
 import LocationPage from "../pages/LocationPage"
 import ProjectDescriptionPage from "../pages/ProjectDescriptionPage"
@@ -12,8 +19,7 @@ import RecapPage from "../pages/RecapPage"
 import SectorMarketPage from "../pages/SectorMarketPage"
 import TeamFundingPage from "../pages/TeamFundingPage"
 import TechnologyValuePage from "../pages/TechnologyValuePage"
-import CircularProgress from "./CircularProgress"
-import StepIndicator from "./StepIndicator"
+import { WIZARD_STEP_ICONS } from "./wizardStepIcons"
 
 const STEP_COMPONENTS: Record<WizardStep, React.ComponentType> = {
   stage: ProjectStagePage,
@@ -94,23 +100,31 @@ export default function OnboardingWizard() {
   }, [])
 
   if (isLoading) {
-    return <p className="text-center text-sm text-gray-500">Chargement...</p>
+    return <p className="p-8 text-center text-sm text-navy-900/70">Chargement...</p>
   }
 
   if (error) {
-    return <p className="text-center text-sm text-red-600">{error}</p>
+    return <p className="p-8 text-center text-sm text-red-600">{error}</p>
   }
 
   const StepComponent = STEP_COMPONENTS[currentStep]
+  const stepItems: StepItem[] = steps.map((step) => ({
+    id: step,
+    label: WIZARD_STEP_LABELS[step],
+    description: WIZARD_STEP_DESCRIPTIONS[step],
+    icon: WIZARD_STEP_ICONS[step],
+    // L'écran "stage" crée le projet (POST /projects) : le rejouer en créerait un second.
+    canRevisit: !(step === "stage" && project !== null),
+  }))
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4 py-12">
-      <StepIndicator />
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-gray-900">{WIZARD_STEP_LABELS[currentStep]}</h2>
-        <CircularProgress percentage={project?.completion_percentage ?? 0} />
-      </div>
+    <OnboardingShell
+      steps={stepItems}
+      currentIndex={steps.indexOf(currentStep)}
+      onStepSelect={(index) => goToStep(steps[index])}
+      completion={project?.completion_percentage ?? 0}
+    >
       <StepComponent />
-    </div>
+    </OnboardingShell>
   )
 }

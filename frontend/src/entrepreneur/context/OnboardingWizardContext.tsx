@@ -75,6 +75,21 @@ export const WIZARD_STEP_LABELS: Record<WizardStep, string> = {
   recap: "Votre profil",
 }
 
+/** Sous-titre affiché par écran (panneau de gauche pour l'étape en cours, et
+ * sous le titre de la page). Même logique que WIZARD_STEP_LABELS : une seule
+ * source, jamais dupliquée dans les composants. */
+export const WIZARD_STEP_DESCRIPTIONS: Record<WizardStep, string> = {
+  stage: "Dites-nous où en est votre startup : son statut juridique et son stade de financement.",
+  legal: "Nom légal, forme juridique et SIREN si vous en avez un.",
+  description: "Importez un document ou décrivez votre idée en quelques phrases.",
+  sector_market: "Secteur, sous-secteurs, clients visés et utilisateurs cibles.",
+  team_funding: "Vos cofondateurs, votre intention de levée et vos objectifs immédiats.",
+  technology_value: "Vos technologies et votre proposition de valeur en une phrase.",
+  location: "La ville où votre projet est installé.",
+  public: "Logo et site web, visibles par les chercheurs et investisseurs. Vous pouvez passer.",
+  recap: "Vérifiez votre fiche et validez-la, ou complétez-la plus tard.",
+}
+
 const OnboardingWizardContext = createContext<OnboardingWizardContextValue | undefined>(undefined)
 
 export function OnboardingWizardProvider({ children }: { children: ReactNode }) {

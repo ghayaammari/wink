@@ -3,3 +3,64 @@
 body {
   margin: 0;
 }
+
+/* Palette Wink (charte visuelle) — marine / corail / clair.
+   - navy-900 : fond sombre de marque (hero, pied de page, panneau d'auth)
+   - navy-950 : fond le plus profond (intro, menu plein écran)
+   - coral-500 : accent d'action ; coral-600 : accent sur fond clair (texte, survol)
+   - mist-50 : fond des sections claires
+   - sky-500 / sky-600 : accent du profil chercheur (600 pour fonds portant du texte blanc)
+   Générés : bg-navy-900, text-coral-600, border-mist-100, etc. */
+@theme {
+  --color-navy-950: #0b1a4d;
+  --color-navy-900: #12266b;
+  --color-navy-800: #1b3489;
+  --color-coral-500: #ff6b57;
+  --color-coral-600: #d94530;
+  --color-mist-50: #f4f6fd;
+  --color-mist-100: #e6eaf8;
+  --color-sky-500: #3fa7e1;
+  --color-sky-600: #1e7cc0;
+  --color-sky-100: #e1f1fb;
+  --color-sky-200: #cfe6f6;
+  --color-mist-200: #d5dbee;
+  /* Couleurs de statut (roadmap, etc.) — "ok" = terminé. Pas des couleurs de
+     marque : ne servent qu'à signaler un état. */
+  --color-ok-500: #1f8f5f;
+  --color-ok-300: #3ddc97;
+  --color-ok-100: #ddf3e8;
+  --color-lock-500: #8a95b8;
+  --color-lock-100: #eef1fa;
+  /* Asphalte de la route du Plan d'action. */
+  --color-road: #161a2c;
+}
+
+/* Accent par acteur — posé par DashboardLayout via l'attribut `data-role`.
+   Les composants du dashboard n'utilisent que ces variables (bg-(--accent-tint),
+   text-(--accent), bg-(--accent-solid) + text-(--accent-on)) et ne connaissent
+   donc aucune couleur d'acteur : un 4e acteur = un bloc de plus ici.
+   - --accent      : texte/icône sur fond clair
+   - --accent-solid: fond d'un bouton principal (avec --accent-on pour son texte)
+   - --accent-tint : fond discret (item actif, badge) */
+[data-role="entrepreneur"] {
+  --accent: var(--color-coral-600);
+  --accent-solid: var(--color-coral-500);
+  --accent-on: var(--color-navy-900);
+  --accent-tint: #ffe7e2;
+}
+[data-role="chercheur"] {
+  --accent: var(--color-sky-600);
+  --accent-solid: var(--color-sky-500);
+  --accent-on: var(--color-navy-900);
+  --accent-tint: #e1f1fb;
+}
+[data-role="investisseur"] {
+  --accent: var(--color-navy-900);
+  --accent-solid: var(--color-navy-800);
+  --accent-on: #ffffff;
+  --accent-tint: #dde3f7;
+}
+
+/* Dette technique assumée : les pages dashboard (entrepreneur, chercheur,
+   investisseur) utilisent encore la palette Tailwind par défaut (gray/indigo) dans leurs pages
+   (le shell — sidebar, top bar — est déjà migré). À migrer vers les tokens ci-dessus. */

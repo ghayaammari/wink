@@ -123,14 +123,14 @@ export default function ProjectDescriptionPage() {
         <button
           type="button"
           onClick={() => setStep("texte_libre")}
-          className="rounded-lg border border-gray-300 px-4 py-3 text-left text-sm font-medium text-gray-900 hover:border-indigo-400 hover:bg-indigo-50/50"
+          className="rounded-lg border border-gray-300 px-4 py-3 text-left text-sm font-medium text-gray-900 hover:border-navy-900/40 hover:bg-mist-50"
         >
           Décrire mon projet moi-même
         </button>
         <button
           type="button"
           onClick={() => setStep("document_upload")}
-          className="rounded-lg border border-gray-300 px-4 py-3 text-left text-sm font-medium text-gray-900 hover:border-indigo-400 hover:bg-indigo-50/50"
+          className="rounded-lg border border-gray-300 px-4 py-3 text-left text-sm font-medium text-gray-900 hover:border-navy-900/40 hover:bg-mist-50"
         >
           Importer un document (pitch deck, executive summary...)
         </button>
@@ -165,7 +165,7 @@ export default function ProjectDescriptionPage() {
           />
           <label
             htmlFor="project-document-upload"
-            className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/50"
+            className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-center transition hover:border-navy-900/40 hover:bg-mist-50"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -198,7 +198,7 @@ export default function ProjectDescriptionPage() {
             <button
               type="button"
               onClick={() => setStep("texte_libre")}
-              className="text-left text-sm text-indigo-600 hover:underline"
+              className="text-left text-sm text-coral-600 hover:underline"
             >
               Continuer en texte libre à la place
             </button>
@@ -217,7 +217,7 @@ export default function ProjectDescriptionPage() {
             type="button"
             onClick={handleUpload}
             disabled={!documentFile || isSubmitting}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-coral-600 hover:text-white disabled:opacity-50"
           >
             {isSubmitting ? "Analyse en cours..." : "Importer et analyser"}
           </button>
@@ -269,7 +269,7 @@ export default function ProjectDescriptionPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-coral-600 hover:text-white disabled:opacity-50"
         >
           {isSubmitting ? "Enregistrement..." : "Continuer"}
         </button>

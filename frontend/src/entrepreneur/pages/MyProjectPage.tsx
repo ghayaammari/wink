@@ -8,14 +8,13 @@ import { countPendingByTable } from "../utils/fieldValueTable"
 import type { MyProjectOutletContext } from "./MyProjectLayout"
 
 /**
- * Landing "Mon Projet" — 5 cards vers les sections détaillées (Informations
- * générales/légales, Équipe & capital, Vitrine publique, Coffre-fort documentaire),
- * chacune avec un badge = nombre de `project_field_values` en attente pour sa table
- * (sauf Équipe & capital — socle Groupe 5, données éditées en propre — et Coffre-fort,
- * service 1.1.17 : pure vue sur `documents`, aucune
- * project_field_values propre). Le bouton d'import est ici (pas dans une
- * sous-section précise) car l'extraction touche potentiellement les 3
- * premières tables à la fois — voir spec Notion "Page Mon Projet".
+ * Landing "Identité du projet" (ex "Mon projet") — 3 cards vers les sections
+ * détaillées (Informations générales/légales, Vitrine publique), chacune avec
+ * un badge = nombre de `project_field_values` en attente pour sa table. Équipe
+ * & capital et Coffre-fort documentaire ont leur propre entrée dans la sidebar.
+ * Le bouton d'import est ici (pas dans une sous-section précise) car
+ * l'extraction touche potentiellement ces 3 tables à la fois — voir spec
+ * Notion "Page Mon Projet". La route reste /entrepreneur/mon-projet.
  *
  * `project`/`fieldValues` viennent de MyProjectLayout (route parente) : cette
  * page ne fait plus son propre fetch au montage — voir ce fichier pour le
@@ -59,7 +58,7 @@ export default function MyProjectPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-gray-900">Mon projet</h1>
+        <h1 className="text-xl font-semibold text-gray-900">Identité du projet</h1>
 
         <input
           ref={fileInputRef}
@@ -95,25 +94,10 @@ export default function MyProjectPage() {
           pendingCount={pendingCounts["project_legal_profiles"] ?? 0}
         />
         <ProjectSectionCard
-          to="/entrepreneur/mon-projet/equipe-capital"
-          title="Équipe & capital"
-          description="Associés, répartition du capital et des droits de vote"
-          pendingCount={0}
-        />
-        <ProjectSectionCard
           to="/entrepreneur/mon-projet/vitrine-publique"
           title="Vitrine publique"
           description="Logo, site web, présentation publique"
           pendingCount={pendingCounts["project_public_profiles"] ?? 0}
-        />
-        {/* Service 1.1.17 — pas de project_field_values propre (pure vue de
-            consultation sur `documents`), donc pas de badge pendingCount ici,
-            contrairement aux 3 cartes ci-dessus. */}
-        <ProjectSectionCard
-          to="/entrepreneur/mon-projet/coffre-fort"
-          title="Coffre-fort documentaire"
-          description="Tous les documents liés à ton projet"
-          pendingCount={0}
         />
       </div>
     </div>

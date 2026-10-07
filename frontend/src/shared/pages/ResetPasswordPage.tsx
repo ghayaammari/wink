@@ -1,6 +1,11 @@
 import { type FormEvent, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { ApiError, resetPassword } from "../api/authApi"
+import AuthButton from "../components/auth/AuthButton"
+import AuthError from "../components/auth/AuthError"
+import AuthLayout from "../components/auth/AuthLayout"
+import AuthStep from "../components/auth/AuthStep"
+import TextField from "../components/auth/TextField"
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
@@ -31,54 +36,51 @@ export default function ResetPasswordPage() {
   // reçu par email (favori, lien tronqué, copier-coller incomplet).
   if (!token) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 text-center">
-        <p className="text-sm text-red-600">Lien invalide — aucun token trouvé dans l'URL.</p>
-        <Link to="/forgot-password" className="text-sm font-medium text-indigo-600 hover:underline">
-          Redemander un lien
-        </Link>
-      </div>
+      <AuthLayout
+        title="Lien invalide"
+        subtitle="Aucun jeton trouvé dans l'adresse."
+        footer={
+          <Link to="/forgot-password" className="font-medium text-coral-600 hover:underline">
+            Redemander un lien
+          </Link>
+        }
+      >
+        <span />
+      </AuthLayout>
     )
   }
 
   if (success) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4 text-center">
-        <p className="text-sm text-gray-700">Mot de passe mis à jour. Tu peux te connecter.</p>
-        <button
-          type="button"
-          onClick={() => navigate("/login")}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          Se connecter
-        </button>
-      </div>
+      <AuthLayout title="Mot de passe mis à jour" subtitle="Vous pouvez maintenant vous connecter.">
+        <AuthStep key="done">
+          <AuthButton onClick={() => navigate("/login")}>Se connecter</AuthButton>
+        </AuthStep>
+      </AuthLayout>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4">
-      <h1 className="text-2xl font-semibold text-gray-900">Nouveau mot de passe</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <input
-          type="password"
-          placeholder="Nouveau mot de passe (8 caractères minimum)"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          required
-          minLength={8}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        />
+    <AuthLayout title="Nouveau mot de passe" subtitle="Choisissez un mot de passe d'au moins 8 caractères.">
+      <AuthStep key="form">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <TextField
+            label="Nouveau mot de passe"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+            minLength={8}
+          />
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+          <AuthError message={error} />
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {isSubmitting ? "Mise à jour..." : "Réinitialiser le mot de passe"}
-        </button>
-      </form>
-    </div>
+          <AuthButton type="submit" loading={isSubmitting}>
+            {isSubmitting ? "Mise à jour..." : "Réinitialiser le mot de passe"}
+          </AuthButton>
+        </form>
+      </AuthStep>
+    </AuthLayout>
   )
 }

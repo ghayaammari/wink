@@ -1,7 +1,13 @@
+import { FileText, FlaskConical, GraduationCap } from "lucide-react"
 import { type FormEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { ApiError } from "../../shared/api/authApi"
+import OnboardingShell from "../../shared/components/onboarding/OnboardingShell"
+import { ONBOARDING_CHOICE_CLASS, ONBOARDING_INPUT_CLASS } from "../../shared/components/onboarding/onboardingStyles"
+import StepActions from "../../shared/components/onboarding/StepActions"
+import type { StepItem } from "../../shared/components/onboarding/StepList"
 import { useAuth } from "../../shared/context/AuthContext"
+import ResearchDomainsInput from "../components/ResearchDomainsInput"
 import { completeOnboarding, type ExtractionPreference } from "../api/researcherProfileApi"
 
 const EXTRACTION_OPTIONS: { value: ExtractionPreference; label: string }[] = [
@@ -10,47 +16,52 @@ const EXTRACTION_OPTIONS: { value: ExtractionPreference; label: string }[] = [
   { value: "les_deux", label: "Les deux" },
 ]
 
+const STEPS: StepItem[] = [
+  { id: "affiliation", label: "Votre établissement", description: "Dites-nous où vous menez vos recherches.", icon: GraduationCap },
+  {
+    id: "domains",
+    label: "Vos domaines de recherche",
+    description: "Ajoutez les domaines qui décrivent votre expertise. Vous pouvez passer.",
+    icon: FlaskConical,
+  },
+  { id: "works", label: "Vos travaux", description: "Choisissez comment Wink récupère vos publications.", icon: FileText },
+]
+
 /**
- * Onboarding chercheur — étapes 3 à 5 du parcours (préférence d'import,
- * affiliation, ORCID conditionnel), envoyées en un seul appel à la fin
- * (POST /chercheur/onboarding — décision actée : pas de sauvegarde
- * intermédiaire, l'onboarding est court, rien à reprendre à mi-chemin).
+ * Onboarding chercheur en 3 étapes (établissement, domaines, travaux/ORCID),
+ * envoyées en un seul appel à la fin (POST /chercheur/onboarding — décision
+ * actée : pas de sauvegarde intermédiaire, l'onboarding est court). Les
+ * réponses vivent donc dans l'état local : un rechargement de page les efface.
  *
- * Pas de sidebar ici volontairement — même logique que OnboardingWizard côté
- * entrepreneur : le profil n'est pas encore complet, pas de dashboard à
- * montrer avant la fin de ce formulaire.
+ * Pas de sidebar de dashboard ici volontairement — le profil n'est pas encore
+ * complet, pas de dashboard à montrer avant la fin du parcours.
  */
 export default function ResearcherOnboardingPage() {
   const { accessToken } = useAuth()
   const navigate = useNavigate()
 
+  const [stepIndex, setStepIndex] = useState(0)
   const [affiliation, setAffiliation] = useState("")
   const [extractionPreference, setExtractionPreference] = useState<ExtractionPreference | null>(null)
   const [orcidId, setOrcidId] = useState("")
   const [domains, setDomains] = useState<string[]>([])
-  const [domainInput, setDomainInput] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const needsOrcid = extractionPreference === "extraire" || extractionPreference === "les_deux"
+  const isLastStep = stepIndex === STEPS.length - 1
 
-  function addDomain() {
-    const trimmed = domainInput.trim()
-    // Évite les doublons silencieux plutôt que d'envoyer 2x la même valeur —
-    // le backend gère l'unicité (UniqueConstraint) mais autant ne pas
-    // multiplier des allers-retours d'erreur pour une saisie répétée.
-    if (trimmed && !domains.includes(trimmed)) {
-      setDomains([...domains, trimmed])
-    }
-    setDomainInput("")
-  }
-
-  function removeDomain(domain: string) {
-    setDomains(domains.filter((d) => d !== domain))
+  function goTo(index: number) {
+    setError(null)
+    setStepIndex(index)
   }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (!isLastStep) {
+      goTo(stepIndex + 1)
+      return
+    }
     if (!accessToken || !extractionPreference) return
 
     // Même règle que côté backend (MissingOrcidError) — vérifiée aussi ici pour
@@ -78,106 +89,71 @@ export default function ResearcherOnboardingPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4">
-      <h1 className="text-2xl font-semibold text-gray-900">Complète ton profil chercheur</h1>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <input
-          type="text"
-          placeholder="Établissement / affiliation"
-          value={affiliation}
-          onChange={(e) => setAffiliation(e.target.value)}
-          required
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        />
-
-        <div>
-          <p className="mb-2 text-sm font-medium text-gray-700">Domaines de recherche (optionnel)</p>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder="Ex : Intelligence artificielle"
-              value={domainInput}
-              onChange={(e) => setDomainInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault() // évite de soumettre le formulaire en entier
-                  addDomain()
-                }
-              }}
-              className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            />
-            <button
-              type="button"
-              onClick={addDomain}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:border-gray-400"
-            >
-              Ajouter
-            </button>
-          </div>
-          {domains.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {domains.map((domain) => (
-                <span
-                  key={domain}
-                  className="flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700"
-                >
-                  {domain}
-                  <button
-                    type="button"
-                    onClick={() => removeDomain(domain)}
-                    aria-label={`Retirer ${domain}`}
-                    className="text-indigo-400 hover:text-indigo-600"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div>
-          <p className="mb-2 text-sm font-medium text-gray-700">Comment veux-tu ajouter tes travaux ?</p>
-          <div className="flex flex-col gap-2">
-            {EXTRACTION_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setExtractionPreference(option.value)}
-                className={`rounded-lg border px-3 py-2 text-left text-sm font-medium transition ${
-                  extractionPreference === option.value
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                    : "border-gray-300 text-gray-700 hover:border-gray-400"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {needsOrcid && (
+    <OnboardingShell
+      steps={STEPS}
+      currentIndex={stepIndex}
+      onStepSelect={goTo}
+      completion={Math.round((stepIndex / STEPS.length) * 100)}
+      progressLabel="Progression"
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {stepIndex === 0 && (
           <input
             type="text"
-            placeholder="Identifiant ORCID (ex: 0000-0002-1825-0097)"
-            value={orcidId}
-            onChange={(e) => setOrcidId(e.target.value)}
+            aria-label="Établissement / affiliation"
+            placeholder="Établissement / affiliation"
+            value={affiliation}
+            onChange={(e) => setAffiliation(e.target.value)}
             required
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            className={ONBOARDING_INPUT_CLASS}
           />
         )}
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {stepIndex === 1 && <ResearchDomainsInput domains={domains} onChange={setDomains} />}
 
-        <button
-          type="submit"
-          disabled={isSubmitting || !extractionPreference}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {isSubmitting ? "Enregistrement..." : "Terminer"}
-        </button>
+        {stepIndex === 2 && (
+          <>
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Ajout des travaux">
+              {EXTRACTION_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={extractionPreference === option.value}
+                  onClick={() => setExtractionPreference(option.value)}
+                  className={ONBOARDING_CHOICE_CLASS(extractionPreference === option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {needsOrcid && (
+              <input
+                type="text"
+                aria-label="Identifiant ORCID"
+                placeholder="Identifiant ORCID (ex: 0000-0002-1825-0097)"
+                value={orcidId}
+                onChange={(e) => setOrcidId(e.target.value)}
+                required
+                className={ONBOARDING_INPUT_CLASS}
+              />
+            )}
+          </>
+        )}
+
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+
+        <StepActions
+          onBack={stepIndex > 0 ? () => goTo(stepIndex - 1) : undefined}
+          primaryLabel={isLastStep ? "Terminer" : "Continuer"}
+          isLoading={isSubmitting}
+          disabled={isLastStep && !extractionPreference}
+        />
       </form>
-    </div>
+    </OnboardingShell>
   )
 }

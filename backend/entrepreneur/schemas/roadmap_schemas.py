@@ -25,6 +25,10 @@ class RoadmapItemRead(BaseModel):
     # commentaire de node_snapshot (voir startup_roadmap_item.py).
     groupe: str
     ordre: int
+    # Live depuis roadmap_nodes, comme groupe/ordre : l'upload de preuve n'est
+    # proposé que si l'étape en demande une, et `preuve_attendue` dit laquelle.
+    preuve_requise: bool
+    preuve_attendue: str | None
     statut: RoadmapItemStatut
     node_snapshot: dict
     # Live depuis roadmap_node_dependencies, même raison que groupe/ordre —
