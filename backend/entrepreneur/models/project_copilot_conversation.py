@@ -20,7 +20,7 @@ tres longue conversation.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Text, func, text
+from sqlalchemy import DateTime, ForeignKey, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,6 +40,22 @@ class ProjectCopilotConversation(Base):
     # copilot_service.py::_generer_titre) -- jamais demande explicitement a
     # l'entrepreneur, comme les titres de conversation de Claude.
     titre: Mapped[str] = mapped_column(Text, nullable=False, server_default="Nouvelle conversation")
+    # Theme principal choisi a la creation de la discussion. Ce n'est PAS une
+    # cle unique : plusieurs discussions peuvent avoir le meme theme pour un
+    # meme projet. `topics` conserve les themes rencontres dans les messages.
+    primary_topic: Mapped[str] = mapped_column(
+        String(40), nullable=False, server_default="general"
+    )
+    topics: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[\"general\"]'::jsonb")
+    )
+    # Session de generation de document associee, si la discussion est creee
+    # depuis l'editeur Pacte/Statuts. NULL pour une discussion generale.
+    document_session_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("document_generation_sessions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     messages: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     # Mise a jour a chaque nouveau message (pas seulement a la creation) --

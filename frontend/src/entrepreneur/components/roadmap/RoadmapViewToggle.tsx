@@ -6,31 +6,33 @@ interface RoadmapViewToggleProps {
 }
 
 const OPTIONS: { mode: RoadmapViewMode; label: string }[] = [
-  { mode: "graphe", label: "Graphe" },
-  { mode: "sentier", label: "Sentier vertical" },
   { mode: "parcours", label: "Parcours" },
+  { mode: "graphe", label: "Graphe" },
 ]
 
-/** Bascule entre les trois styles d'affichage de la roadmap — les deux
- * premiers en grille par carte de phase repliable (voir GroupeNodes), le
- * troisième ("Parcours") en chemin vertical continu sans accordéon (voir
- * RoadmapPathView). Gardés tous les trois plutôt que de trancher pour
- * l'utilisateur. */
+/** Bascule entre la vue "Parcours" (route par phases, par défaut) et la vue
+ * "Graphe" (dépendances entre étapes, voir GroupeNodes). */
 export default function RoadmapViewToggle({ value, onChange }: RoadmapViewToggleProps) {
   return (
-    <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5">
-      {OPTIONS.map(({ mode, label }) => (
-        <button
-          key={mode}
-          type="button"
-          onClick={() => onChange(mode)}
-          className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-            value === mode ? "bg-indigo-600 text-white" : "text-gray-500 hover:text-gray-700"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
+    <div role="group" aria-label="Affichage" className="inline-flex gap-1 rounded-[10px] border border-mist-100 bg-white p-1">
+      {OPTIONS.map(({ mode, label }) => {
+        const isActive = value === mode
+        return (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => onChange(mode)}
+            className={`h-8 rounded-[7px] px-4 text-[13px] transition ${
+              isActive
+                ? "bg-(--accent-tint) font-semibold text-navy-900"
+                : "font-medium text-navy-900/70 hover:text-navy-900"
+            }`}
+          >
+            {label}
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -129,7 +129,20 @@ def _apply_condition(operator: str, operand, project: Project, db: Session) -> b
         )
         for (vote,) in foyer:
             total += Decimal(str(vote or 0))
-        return total > Decimal(str(operand))
+        # Seuil « 34 % au moins » (doctrine, option IR) : borne incluse.
+        return total >= Decimal(str(operand))
+    if operator == "a_apport_en_nature":
+        # Étape « Faire évaluer les apports en nature » : requise seulement si
+        # au moins un associé apporte en nature (commissaire aux apports,
+        # art. L. 223-9 / L. 227-1 du Code de commerce). Aucun associé saisi =
+        # fail-open, comme les autres opérateurs (donnée pas encore renseignée).
+        types = [
+            t
+            for (t,) in db.query(ProjectAssociate.type_apport).filter(ProjectAssociate.project_id == project.id).all()
+        ]
+        if not types:
+            return True
+        return ("nature" in types) == bool(operand)
     return True
 
 
@@ -237,7 +250,8 @@ def _base_item_query(db: Session):
     nécessaire côté lecture.
     """
     return (
-        db.query(StartupRoadmapItem, DocumentVersion.secure_url, RoadmapNode.groupe, RoadmapNode.ordre, RoadmapNode.applicable_if)
+        db.query(StartupRoadmapItem, DocumentVersion.secure_url, RoadmapNode.groupe, RoadmapNode.ordre, RoadmapNode.applicable_if,
+                 RoadmapNode.preuve_requise, RoadmapNode.preuve_attendue)
         .join(RoadmapNode, RoadmapNode.id == StartupRoadmapItem.node_id)
         .outerjoin(Document, Document.id == StartupRoadmapItem.proof_document_id)
         .outerjoin(DocumentVersion, DocumentVersion.id == Document.current_version_id)
@@ -245,13 +259,15 @@ def _base_item_query(db: Session):
 
 
 def _row_to_read(row, depends_on: list[str]) -> RoadmapItemRead:
-    item, proof_url, groupe, ordre, _applicable_if = row
+    item, proof_url, groupe, ordre, _applicable_if, preuve_requise, preuve_attendue = row
     return RoadmapItemRead(
         id=item.id,
         project_id=item.project_id,
         node_id=item.node_id,
         groupe=groupe,
         ordre=ordre,
+        preuve_requise=preuve_requise,
+        preuve_attendue=preuve_attendue,
         statut=item.statut,
         node_snapshot=item.node_snapshot,
         depends_on=depends_on,

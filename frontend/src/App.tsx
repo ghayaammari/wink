@@ -8,9 +8,13 @@ import ResearcherOnboardingPage from "./chercheur/pages/ResearcherOnboardingPage
 import ResearcherProfileDetailsPage from "./chercheur/pages/ResearcherProfileDetailsPage"
 import ResearchWorksPage from "./chercheur/pages/ResearchWorksPage"
 import PastExpertisesPage from "./chercheur/pages/PastExpertisesPage"
+import { getMyProject } from "./entrepreneur/api/projectApi"
+import CopilotTopbarLink from "./entrepreneur/components/CopilotTopbarLink"
 import OnboardingWizard from "./entrepreneur/components/OnboardingWizard"
 import { OnboardingWizardProvider } from "./entrepreneur/context/OnboardingWizardContext"
+import DocumentAuditPage from "./entrepreneur/pages/DocumentAuditPage"
 import DocumentVaultPage from "./entrepreneur/pages/DocumentVaultPage"
+import { Banknote, Building2, ClipboardList, Globe, Handshake, Heart, Info, Megaphone, PieChart, ScrollText, Sparkles, UserCog } from "lucide-react"
 import MyProjectLayout from "./entrepreneur/pages/MyProjectLayout"
 import MyProjectPage from "./entrepreneur/pages/MyProjectPage"
 import PacteFondateursV2Page from "./entrepreneur/pages/PacteFondateursV2Page"
@@ -46,16 +50,39 @@ import DashboardLayout from "./shared/components/DashboardLayout"
 import type { SidebarNavItem } from "./shared/components/Sidebar"
 import { useAuth } from "./shared/context/AuthContext"
 import ForgotPasswordPage from "./shared/pages/ForgotPasswordPage"
+import LandingPage from "./shared/pages/LandingPage"
 import LoginPage from "./shared/pages/LoginPage"
 import ProfilePage from "./shared/pages/ProfilePage"
 import ResetPasswordPage from "./shared/pages/ResetPasswordPage"
 import SignupPage from "./shared/pages/SignupPage"
 
-const ICON_PROJECT = (
+// Icônes des 4 entrées issues du découpage de l'ancien "Mon projet".
+const ICON_IDENTITY = (
   <path
     strokeLinecap="round"
     strokeLinejoin="round"
-    d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-19.5 0v6a2.25 2.25 0 0 0 2.25 2.25h15a2.25 2.25 0 0 0 2.25-2.25v-6m-19.5 0-.001-2.25A2.25 2.25 0 0 1 4.5 8.25h4.086a2.25 2.25 0 0 1 1.591.659l1.828 1.828a.75.75 0 0 0 .53.22h4.965A2.25 2.25 0 0 1 19.75 12.75"
+    d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z"
+  />
+)
+const ICON_TEAM = (
+  <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
+  />
+)
+const ICON_LEGAL = (
+  <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M12 3v17.25m0 0c-1.472 0-2.882.265-4.185.75M12 20.25c1.472 0 2.882.265 4.185.75M18.75 4.97A48.416 48.416 0 0 0 12 4.5c-2.291 0-4.545.16-6.75.47m13.5 0c1.01.143 2.01.317 3 .52m-3-.52 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.988 5.988 0 0 1-2.031.352 5.988 5.988 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L18.75 4.971Zm-16.5.52c.99-.203 1.99-.377 3-.52m0 0 2.62 10.726c.122.499-.106 1.028-.589 1.202a5.989 5.989 0 0 1-2.031.352 5.989 5.989 0 0 1-2.031-.352c-.483-.174-.711-.703-.59-1.202L5.25 4.971Z"
+  />
+)
+const ICON_DOCUMENTS = (
+  <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"
   />
 )
 
@@ -78,7 +105,7 @@ const ICON_BRIEFCASE = (
 )
 
 // Icône "liste à cocher" — nav "Plan d'action" côté entrepreneur (voir
-// ENTREPRENEUR_NAV_ITEMS). Distincte de ICON_PROJECT (dossier) : la roadmap
+// ENTREPRENEUR_NAV_ITEMS). Distincte des icônes de groupe : la roadmap
 // est une checklist d'étapes, pas un ensemble de sections à éditer.
 const ICON_CHECKLIST = (
   <path
@@ -169,39 +196,58 @@ const ICON_INVESTMENT = (
 )
 
 const ENTREPRENEUR_NAV_ITEMS: SidebarNavItem[] = [
+  // L'ancien "Mon projet" est découpé en 4 entrées par usage. "Identité du
+  // projet" ouvre la page d'accueil de l'ancien "Mon projet" (MyProjectPage,
+  // route /mon-projet, `end` pour ne pas s'activer sur les autres pages
+  // /mon-projet/...) ; ses 3 sous-pages portent les infos de la startup. Les
+  // routes restent sous /entrepreneur/mon-projet/... (aucun lien cassé). Un
+  // groupe s'ouvre/s'active dès qu'une de ses pages est active.
   {
     to: "/entrepreneur/mon-projet",
-    label: "Mon projet",
-    icon: ICON_PROJECT,
+    end: true,
+    label: "Identité du projet",
+    icon: ICON_IDENTITY,
     children: [
-      { to: "/entrepreneur/mon-projet/informations-generales", label: "Informations générales" },
-      { to: "/entrepreneur/mon-projet/informations-legales", label: "Informations légales" },
-      { to: "/entrepreneur/mon-projet/equipe-capital", label: "Équipe & capital" },
-      // AJOUT (24/09/2026, service 1.1.4 lot 5) — qui DIRIGE la société
-      // (`company_officers`), page à part d'Équipe & capital (qui la POSSÈDE).
-      { to: "/entrepreneur/mon-projet/dirigeants", label: "Dirigeants" },
-      { to: "/entrepreneur/mon-projet/vitrine-publique", label: "Vitrine publique" },
-      { to: "/entrepreneur/mon-projet/coffre-fort", label: "Coffre-fort documentaire" },
-      // NETTOYAGE v1 (26/09/2026) : le lien vers "pacte-fondateurs" (v1) a ete retire, page supprimee.
-      // Route/label encore "-v2" volontairement -- renommer l'URL est une decision UX distincte
-      // (impact bookmarks/liens existants), pas faite ici sans validation explicite.
-      { to: "/entrepreneur/mon-projet/pacte-fondateurs-v2", label: "Pacte de fondateurs" },
-      // AJOUT (25/09/2026, service 1.1.4) — même moteur de session que le
-      // pacte ci-dessus, document_type="statuts" (voir StatutsSasPage.tsx).
-      { to: "/entrepreneur/mon-projet/statuts", label: "Statuts" },
-      // AJOUT (25/09/2026, service 1.1.5) — après les statuts, qu'elle résume.
-      { to: "/entrepreneur/mon-projet/annonce-legale", label: "Annonce légale" },
+      { to: "/entrepreneur/mon-projet/informations-generales", label: "Informations générales", icon: Info },
+      { to: "/entrepreneur/mon-projet/informations-legales", label: "Informations légales", icon: Building2 },
+      { to: "/entrepreneur/mon-projet/vitrine-publique", label: "Vitrine publique", icon: Globe },
     ],
   },
+  {
+    to: "/entrepreneur/mon-projet/equipe-capital",
+    label: "Équipe & gouvernance",
+    icon: ICON_TEAM,
+    children: [
+      { to: "/entrepreneur/mon-projet/equipe-capital", label: "Équipe & capital", icon: PieChart },
+      // Service 1.1.4 lot 5 — qui DIRIGE la société (`company_officers`), page
+      // à part d'Équipe & capital (qui la POSSÈDE).
+      { to: "/entrepreneur/mon-projet/dirigeants", label: "Dirigeants", icon: UserCog },
+      // Route/label encore "-v2" volontairement -- renommer l'URL est une decision UX distincte
+      // (impact bookmarks/liens existants), pas faite ici sans validation explicite.
+      { to: "/entrepreneur/mon-projet/pacte-fondateurs-v2", label: "Pacte de fondateurs", icon: Handshake },
+    ],
+  },
+  {
+    to: "/entrepreneur/mon-projet/statuts",
+    label: "Création juridique",
+    icon: ICON_LEGAL,
+    children: [
+      // Service 1.1.4 — même moteur de session que le pacte, document_type="statuts".
+      { to: "/entrepreneur/mon-projet/statuts", label: "Statuts", icon: ScrollText },
+      // Service 1.1.5 — après les statuts, qu'elle résume.
+      { to: "/entrepreneur/mon-projet/annonce-legale", label: "Annonce légale", icon: Megaphone },
+    ],
+  },
+  { to: "/entrepreneur/mon-projet/coffre-fort", label: "Coffre-fort documentaire", icon: ICON_DOCUMENTS },
   { to: "/entrepreneur/plan-action", label: "Plan d'action", icon: ICON_CHECKLIST },
-  { to: "/entrepreneur/conformite", label: "Conformite", icon: ICON_SHIELD },
+  { to: "/entrepreneur/conformite", label: "Conformité", icon: ICON_SHIELD },
   {
     to: "/entrepreneur/recherche",
     label: "Recherche",
     icon: ICON_SEARCH,
     children: [
-      { to: "/entrepreneur/recherche", label: "Mes besoins" },
-      { to: "/entrepreneur/recherche/interessantes", label: "Recommandations intéressantes" },
+      { to: "/entrepreneur/recherche", label: "Mes besoins", icon: ClipboardList },
+      { to: "/entrepreneur/recherche/interessantes", label: "Recommandations intéressantes", icon: Sparkles },
     ],
   },
   {
@@ -209,8 +255,8 @@ const ENTREPRENEUR_NAV_ITEMS: SidebarNavItem[] = [
     label: "Investissement",
     icon: ICON_INVESTMENT,
     children: [
-      { to: "/entrepreneur/investissement", label: "Offres" },
-      { to: "/entrepreneur/investissement/interessantes", label: "Offres intéressantes" },
+      { to: "/entrepreneur/investissement", label: "Offres", icon: Banknote },
+      { to: "/entrepreneur/investissement/interessantes", label: "Offres intéressantes", icon: Heart },
     ],
   },
   {
@@ -246,8 +292,8 @@ const INVESTISSEUR_NAV_ITEMS: SidebarNavItem[] = [
     label: "Mes offres",
     icon: ICON_OFFERS,
     children: [
-      { to: "/investisseur/offres", label: "Mes offres" },
-      { to: "/investisseur/offres/interessantes", label: "Startups intéressantes" },
+      { to: "/investisseur/offres", label: "Mes offres", icon: Banknote },
+      { to: "/investisseur/offres/interessantes", label: "Startups intéressantes", icon: Heart },
     ],
   },
 ]
@@ -282,8 +328,9 @@ function HomeRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ne doit tourner qu'au montage
   }, [isAuthenticated, accessToken])
 
+  // Visiteur non connecté : landing publique (avant : redirection vers /signup).
   if (!isAuthenticated) {
-    return <Navigate to="/signup" replace />
+    return <LandingPage />
   }
   if (destination === "loading") {
     return <p className="p-8 text-center text-sm text-gray-500">Chargement...</p>
@@ -356,20 +403,51 @@ function InvestisseurOnboardingRoute() {
   return <InvestorOnboardingPage />
 }
 
+type EntrepreneurGateState = "loading" | "no_project" | "ready"
+
+/** Même principe que ChercheurDashboardRoute : on vérifie AVANT d'afficher le
+ * dashboard que l'entrepreneur a bien un projet. Sans ça, un nouvel inscrit
+ * voyait le dashboard (sidebar incluse) pendant que MyProjectLayout, plus bas
+ * dans l'arbre, faisait son fetch puis le renvoyait vers /onboarding.
+ *
+ * Dette assumée : GET /projects/me est appelé ici puis à nouveau par
+ * MyProjectLayout (un appel de plus à l'entrée du dashboard). À terme, un
+ * contexte partagé alimenté ici évitera le doublon. */
 /** Template de base du dashboard, instancié une fois par acteur (voir
  * ChercheurDashboardRoute/InvestisseurDashboardRoute ci-dessous) — seule la
  * navigation métier passée à DashboardLayout change d'un acteur à l'autre. */
 function EntrepreneurDashboardRoute() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, accessToken } = useAuth()
+  const [state, setState] = useState<EntrepreneurGateState>("loading")
+
+  useEffect(() => {
+    if (!isAuthenticated || !accessToken) return
+
+    getMyProject(accessToken)
+      .then((project) => setState(project ? "ready" : "no_project"))
+      // Erreur réseau/serveur : on laisse passer, MyProjectLayout affichera
+      // l'erreur à l'endroit prévu plutôt que de bloquer ici sur un écran vide.
+      .catch(() => setState("ready"))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ne doit tourner qu'au montage
+  }, [isAuthenticated, accessToken])
+
   if (!isAuthenticated) {
     return <Navigate to="/signup" replace />
   }
+  if (state === "loading") {
+    return <p className="p-8 text-center text-sm text-gray-500">Chargement...</p>
+  }
+  if (state === "no_project") {
+    return <Navigate to="/onboarding" replace />
+  }
   return (
     <DashboardLayout
+      role="entrepreneur"
       roleLabel="Entrepreneur"
       navItems={ENTREPRENEUR_NAV_ITEMS}
       profileTo="/entrepreneur/profile"
       showCopilot
+      topbarActions={<CopilotTopbarLink />}
     />
   )
 }
@@ -406,7 +484,7 @@ function ChercheurDashboardRoute() {
   if (state === "incomplete") {
     return <Navigate to="/chercheur/onboarding" replace />
   }
-  return <DashboardLayout roleLabel="Chercheur" navItems={CHERCHEUR_NAV_ITEMS} profileTo="/chercheur/profile" />
+  return <DashboardLayout role="chercheur" roleLabel="Chercheur" navItems={CHERCHEUR_NAV_ITEMS} profileTo="/chercheur/profile" />
 }
 
 type InvestisseurGateState = "loading" | "incomplete" | InvestorProfileRead
@@ -440,7 +518,12 @@ function InvestisseurDashboardRoute() {
   if (state === "incomplete") {
     return <Navigate to="/investisseur/onboarding" replace />
   }
-  return <DashboardLayout roleLabel="Investisseur" navItems={INVESTISSEUR_NAV_ITEMS} profileTo="/investisseur/profile" />
+  return <DashboardLayout
+      role="investisseur"
+      roleLabel="Investisseur"
+      navItems={INVESTISSEUR_NAV_ITEMS}
+      profileTo="/investisseur/profile"
+    />
 }
 
 export default function App() {
@@ -470,6 +553,8 @@ export default function App() {
           <Route path="dirigeants" element={<DirigeantsPage />} />
           <Route path="vitrine-publique" element={<ProjectPublicProfilePage />} />
           <Route path="coffre-fort" element={<DocumentVaultPage />} />
+          {/* Service 1.1.17 — rapport d'analyse d'un document du coffre-fort (page, pas popup). */}
+          <Route path="coffre-fort/:documentId/analyse" element={<DocumentAuditPage />} />
           {/* Service 1.1.13 — moteur de session réutilisé par 1.1.4/statuts avec un
               autre document_type ; project vient du contexte MyProjectLayout, même
               convention que coffre-fort ci-dessus. Route v1 ("pacte-fondateurs") retirée

@@ -1,6 +1,11 @@
 import { type FormEvent, useState } from "react"
 import { Link } from "react-router-dom"
 import { ApiError, forgotPassword } from "../api/authApi"
+import AuthButton from "../components/auth/AuthButton"
+import AuthError from "../components/auth/AuthError"
+import AuthLayout from "../components/auth/AuthLayout"
+import AuthStep from "../components/auth/AuthStep"
+import TextField from "../components/auth/TextField"
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
@@ -25,42 +30,41 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4">
-      <h1 className="text-2xl font-semibold text-gray-900">Mot de passe oublié</h1>
-
-      {message ? (
-        <p className="text-sm text-gray-700">{message}</p>
-      ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <p className="text-sm text-gray-500">
-            Entre ton email, on t'envoie un lien pour réinitialiser ton mot de passe.
-          </p>
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-
-          {error && <p className="text-sm text-red-600">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {isSubmitting ? "Envoi..." : "Envoyer le lien"}
-          </button>
-        </form>
-      )}
-
-      <p className="text-center text-sm text-gray-500">
-        <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+    <AuthLayout
+      title="Mot de passe oublié"
+      subtitle="Entrez votre email, nous vous envoyons un lien pour le réinitialiser."
+      footer={
+        <Link to="/login" className="font-medium text-coral-600 hover:underline">
           Retour à la connexion
         </Link>
-      </p>
-    </div>
+      }
+    >
+      {message ? (
+        <AuthStep key="done">
+          <p role="status" className="text-sm text-gray-700">
+            {message}
+          </p>
+        </AuthStep>
+      ) : (
+        <AuthStep key="form">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <TextField
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <AuthError message={error} />
+
+            <AuthButton type="submit" loading={isSubmitting}>
+              {isSubmitting ? "Envoi..." : "Envoyer le lien"}
+            </AuthButton>
+          </form>
+        </AuthStep>
+      )}
+    </AuthLayout>
   )
 }

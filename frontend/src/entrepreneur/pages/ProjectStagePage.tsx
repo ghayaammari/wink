@@ -57,7 +57,7 @@ export default function ProjectStagePage() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <div>
-        <p className="mb-2 text-sm font-medium text-gray-700">Ta startup est-elle déjà immatriculée ?</p>
+        <p className="mb-2 text-sm font-medium text-gray-700">Votre startup est-elle déjà immatriculée ?</p>
         <div className="grid grid-cols-2 gap-2">
           {(
             [
@@ -71,7 +71,7 @@ export default function ProjectStagePage() {
               onClick={() => handleProjectTypeChange(option.value)}
               className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
                 projectType === option.value
-                  ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                  ? "border-navy-900 bg-mist-100 text-navy-900"
                   : "border-gray-300 text-gray-700 hover:border-gray-400"
               }`}
             >
@@ -107,7 +107,7 @@ export default function ProjectStagePage() {
       <button
         type="submit"
         disabled={!projectType || !stage || isSubmitting}
-        className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+        className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-coral-600 hover:text-white disabled:opacity-50"
       >
         {isSubmitting ? "Enregistrement..." : "Continuer"}
       </button>

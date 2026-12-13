@@ -152,7 +152,7 @@ export default function PublicProfilePage() {
         ) : (
           <label
             htmlFor="logo-upload"
-            className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/50"
+            className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-8 text-center transition hover:border-navy-900/40 hover:bg-mist-50"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -221,7 +221,7 @@ export default function PublicProfilePage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            className="rounded-lg bg-coral-500 px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-coral-600 hover:text-white disabled:opacity-50"
           >
             {isSubmitting ? "Enregistrement..." : "Continuer"}
           </button>

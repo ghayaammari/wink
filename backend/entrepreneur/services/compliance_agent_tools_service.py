@@ -21,6 +21,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from agents.ingestion.embedding_service import embed_texts
+from agents.shared.reranking.reranking_service import rerank_indices
 from backend.entrepreneur.services.ai_act_data_profile_service import (
     get_or_create_profile as get_or_create_ai_act_profile,
 )
@@ -160,6 +161,15 @@ def _build_rechercher_corpus_reglementaire(
         logger.info("compliance_agent -- tool rechercher_corpus_reglementaire(domaine=%r, requete=%r)", domaine, requete)
         embedding = embed_texts([requete])[0]
         chunks = search_similar_chunks(db, domaine=domaine, query_embedding=embedding, top_k=_TOP_K_CHUNKS)
+
+        # Reranking (voir claude/Wink_rag_retrieval_eval_baseline.md) : reordonne
+        # les memes _TOP_K_CHUNKS candidats deja recuperes par similarite cosinus,
+        # ne change ni leur nombre ni le recall -- corrige seulement le rang du
+        # bon chunk sur les domaines a articles semantiquement proches.
+        if chunks:
+            ordre = rerank_indices(requete, [chunk.chunk_texte for chunk in chunks])
+            chunks = [chunks[i] for i in ordre]
+
         seen_source_ids.extend(chunk.source_id for chunk in chunks)
         resultat = [
             {"source_id": chunk.source_id, "texte": _tronquer_chunk(chunk.chunk_texte)} for chunk in chunks
@@ -172,7 +182,11 @@ def _build_rechercher_corpus_reglementaire(
 
 
 def _build_lire_profil_projet(
-    db: Session, user: User, project_id: UUID, inclure_questionnaires_generaux: bool = True
+    db: Session,
+    user: User,
+    project_id: UUID,
+    inclure_questionnaires_generaux: bool = True,
+    inclure_questionnaire_ai_act: bool = True,
 ) -> Callable[[], dict]:
     """`inclure_questionnaires_generaux` (True par defaut, ne change rien aux
 
@@ -185,6 +199,15 @@ def _build_lire_profil_projet(
     (voir CORRECTIF v2/v3/v4 ci-dessus sur le meme mecanisme). Passe a False
     uniquement pour SecNumCloud (secnumcloud_diagnostic_service.py) ; les
     5 autres sous-agents ne changent pas d'appel, donc gardent True.
+
+    `inclure_questionnaire_ai_act` (True par defaut, ne change rien aux autres
+    appelants) : CORRECTIF du 07/10/2026 -- le diagnostic RGPD (3.3.1) recevait
+    aussi "questionnaire_ai_act" et en tirait des obligations AI Act (art. 9,
+    transparence, systeme a haut risque) qui n'ont rien a faire dans une liste
+    RGPD, dont certaines marquees lie_a_aipd (3 badges AIPD au lieu d'un).
+    Passe a False uniquement par rgpd_diagnostic_service.py : ce diagnostic ne
+    recoit alors que "questionnaire_rgpd". Sans effet si
+    inclure_questionnaires_generaux est False (aucun questionnaire dans ce cas).
     """
 
     def lire_profil_projet() -> dict:
@@ -226,7 +249,6 @@ def _build_lire_profil_projet(
             return contexte
 
         rgpd_profile = get_or_create_rgpd_profile(db, user, project_id)
-        ai_act_profile = get_or_create_ai_act_profile(db, user, project_id)
         contexte.update({
             "questionnaire_rgpd": {
                 "collecte_donnees_sensibles": rgpd_profile.collecte_donnees_sensibles,
@@ -235,17 +257,26 @@ def _build_lire_profil_projet(
                 "partage_avec_tiers": rgpd_profile.partage_avec_tiers,
                 "transfert_hors_ue": rgpd_profile.transfert_hors_ue,
             },
-            "questionnaire_ai_act": {
-                "utilise_ia": ai_act_profile.utilise_ia,
-                "usage_biometrie_ou_identification": ai_act_profile.usage_biometrie_ou_identification,
-                "usage_scoring_emploi_credit_ou_education": ai_act_profile.usage_scoring_emploi_credit_ou_education,
-                "usage_infrastructure_ou_securite_critique": ai_act_profile.usage_infrastructure_ou_securite_critique,
-                "interagit_ou_genere_contenu_pour_utilisateurs": (
-                    ai_act_profile.interagit_ou_genere_contenu_pour_utilisateurs
-                ),
-                "developpe_modele_ia_usage_general": ai_act_profile.developpe_modele_ia_usage_general,
-            },
         })
+
+        if inclure_questionnaire_ai_act:
+            ai_act_profile = get_or_create_ai_act_profile(db, user, project_id)
+            contexte.update({
+                "questionnaire_ai_act": {
+                    "utilise_ia": ai_act_profile.utilise_ia,
+                    "usage_biometrie_ou_identification": ai_act_profile.usage_biometrie_ou_identification,
+                    "usage_scoring_emploi_credit_ou_education": (
+                        ai_act_profile.usage_scoring_emploi_credit_ou_education
+                    ),
+                    "usage_infrastructure_ou_securite_critique": (
+                        ai_act_profile.usage_infrastructure_ou_securite_critique
+                    ),
+                    "interagit_ou_genere_contenu_pour_utilisateurs": (
+                        ai_act_profile.interagit_ou_genere_contenu_pour_utilisateurs
+                    ),
+                    "developpe_modele_ia_usage_general": ai_act_profile.developpe_modele_ia_usage_general,
+                },
+            })
 
         if detection.secteur_detecte == "healthtech":
             profile = get_or_create_healthtech_profile(db, user, project_id)
@@ -349,6 +380,7 @@ def build_compliance_agent_tools(
     seen_source_ids: list[str],
     seen_chunks: list[dict] | None = None,
     inclure_questionnaires_generaux: bool = True,
+    inclure_questionnaire_ai_act: bool = True,
 ) -> list[Callable]:
     """Construit les 3 tools du compliance_agent, fermes sur (db, user,
 
@@ -361,10 +393,14 @@ def build_compliance_agent_tools(
     docstring de _build_rechercher_corpus_reglementaire, seul copilot_service.py
     le passe pour l'instant. `inclure_questionnaires_generaux` : voir
     docstring de _build_lire_profil_projet (CORRECTIF v5) -- True par defaut,
-    ne change rien aux appelants existants.
+    ne change rien aux appelants existants. `inclure_questionnaire_ai_act` : voir
+    docstring de _build_lire_profil_projet (CORRECTIF du 07/10/2026) -- True par
+    defaut ; seul le diagnostic RGPD le passe a False.
     """
     return [
         _build_rechercher_corpus_reglementaire(db, seen_source_ids, seen_chunks),
-        _build_lire_profil_projet(db, user, project_id, inclure_questionnaires_generaux),
+        _build_lire_profil_projet(
+            db, user, project_id, inclure_questionnaires_generaux, inclure_questionnaire_ai_act
+        ),
         _build_lire_diagnostics_existants(db, user, project_id),
     ]

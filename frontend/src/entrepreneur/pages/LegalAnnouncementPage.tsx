@@ -5,60 +5,49 @@ import { useAuth } from "../../shared/context/AuthContext"
 import {
   AnnoncePrevalidationError,
   generateLegalAnnouncement,
-  getHabilitatedJournals,
   getLegalAnnouncement,
   updateLegalAnnouncementText,
   uploadPublicationCertificate,
   validateLegalAnnouncement,
-  type JournauxHabilites,
   type LegalAnnouncementState,
 } from "../api/legalAnnouncementApi"
 import AnnonceProblemesList from "../components/annonceLegale/AnnonceProblemesList"
 import AnnonceProgression from "../components/annonceLegale/AnnonceProgression"
 import AnnonceRedactionCard from "../components/annonceLegale/AnnonceRedactionCard"
 import AttestationDepotCard from "../components/annonceLegale/AttestationDepotCard"
-import JournauxRecommandesCard from "../components/annonceLegale/JournauxRecommandesCard"
 import type { MyProjectOutletContext } from "./MyProjectLayout"
 
 /**
- * Page « Annonce légale » (service 1.1.5) — rédaction de l'annonce ET
- * recommandation des journaux habilités sur un même écran : l'entrepreneur
- * relit son texte à gauche et voit à droite où le publier.
+ * Page « Annonce légale » (service 1.1.5) — rédaction de l'annonce.
  *
  * Source de vérité = serveur : après chaque action, l'état est rechargé
  * (les avertissements, ex. « données modifiées depuis les statuts », sont
  * calculés côté backend et changent avec l'annonce).
+ *
+ * Colonne « Où publier ? » masquée le 26/09/2026 : le tarif d'une annonce de
+ * constitution est un forfait unique, identique dans tous les journaux
+ * habilités d'un département (arrêté ministériel annuel) — la liste ne
+ * départageait donc aucun critère de choix. Le composant
+ * `JournauxRecommandesCard` et la route backend `/journals` sont conservés
+ * (non rendus) pour le copilot et une réactivation ultérieure ; l'appel réseau
+ * correspondant n'est plus fait au chargement de la page.
  */
 export default function LegalAnnouncementPage() {
   const { accessToken } = useAuth()
   const { project } = useOutletContext<MyProjectOutletContext>()
 
   const [etat, setEtat] = useState<LegalAnnouncementState | null>(null)
-  const [journaux, setJournaux] = useState<JournauxHabilites | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [journauxError, setJournauxError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const charger = useCallback(async () => {
     if (!accessToken) return
-    // Deux appels indépendants : un échec de la liste des journaux ne doit
-    // pas empêcher de rédiger l'annonce (et inversement).
-    const [resEtat, resJournaux] = await Promise.allSettled([
-      getLegalAnnouncement(accessToken, project.id),
-      getHabilitatedJournals(accessToken, project.id),
-    ])
-    if (resEtat.status === "fulfilled") {
-      setEtat(resEtat.value)
+    try {
+      setEtat(await getLegalAnnouncement(accessToken, project.id))
       setLoadError(null)
-    } else {
+    } catch {
       setLoadError("Impossible de charger l'annonce légale pour le moment. Rechargez la page.")
-    }
-    if (resJournaux.status === "fulfilled") {
-      setJournaux(resJournaux.value)
-      setJournauxError(null)
-    } else {
-      setJournauxError("La liste des journaux est indisponible pour le moment.")
     }
   }, [accessToken, project.id])
 
@@ -109,55 +98,45 @@ export default function LegalAnnouncementPage() {
         <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{actionError}</p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          {annonce?.statut !== "attestation_deposee" && (
-            <>
-              <AnnonceProblemesList problemes={etat.problemes} gravite="bloquant" />
-              <AnnonceProblemesList problemes={etat.avertissements} gravite="avertissement" />
-            </>
-          )}
+      <div className="flex flex-col gap-6">
+        {annonce?.statut !== "attestation_deposee" && (
+          <>
+            <AnnonceProblemesList problemes={etat.problemes} gravite="bloquant" />
+            <AnnonceProblemesList problemes={etat.avertissements} gravite="avertissement" />
+          </>
+        )}
 
-          <AnnonceRedactionCard
+        <AnnonceRedactionCard
+          annonce={annonce}
+          pretAGenerer={etat.pret_a_generer}
+          busy={busy}
+          onGenerate={() => agir(() => generateLegalAnnouncement(token, project.id))}
+          onSave={(texte) => agir(() => updateLegalAnnouncementText(token, project.id, texte))}
+          onValidate={(texteModifie) =>
+            agir(async () => {
+              if (texteModifie !== null) await updateLegalAnnouncementText(token, project.id, texteModifie)
+              await validateLegalAnnouncement(token, project.id)
+            })
+          }
+        />
+
+        {annonce && (
+          <AttestationDepotCard
             annonce={annonce}
-            pretAGenerer={etat.pret_a_generer}
+            journauxSuggeres={[]}
             busy={busy}
-            onGenerate={() => agir(() => generateLegalAnnouncement(token, project.id))}
-            onSave={(texte) => agir(() => updateLegalAnnouncementText(token, project.id, texte))}
-            onValidate={(texteModifie) =>
-              agir(async () => {
-                if (texteModifie !== null) await updateLegalAnnouncementText(token, project.id, texteModifie)
-                await validateLegalAnnouncement(token, project.id)
-              })
-            }
+            onSubmit={async (fichier, journal, date) => {
+              // Erreur remontée à la carte (affichée sous le formulaire), pas en haut de page.
+              setBusy(true)
+              try {
+                await uploadPublicationCertificate(token, project.id, fichier, journal, date)
+                await charger()
+              } finally {
+                setBusy(false)
+              }
+            }}
           />
-
-          {annonce && (
-            <AttestationDepotCard
-              annonce={annonce}
-              journauxSuggeres={journaux?.journaux ?? []}
-              busy={busy}
-              onSubmit={async (fichier, journal, date) => {
-                // Erreur remontée à la carte (affichée sous le formulaire), pas en haut de page.
-                setBusy(true)
-                try {
-                  await uploadPublicationCertificate(token, project.id, fichier, journal, date)
-                  await charger()
-                } finally {
-                  setBusy(false)
-                }
-              }}
-            />
-          )}
-        </div>
-
-        <div className="lg:sticky lg:top-6 lg:self-start">
-          <JournauxRecommandesCard
-            journaux={journaux}
-            error={journauxError}
-            miseEnAvant={annonce?.statut === "valide_utilisateur"}
-          />
-        </div>
+        )}
       </div>
     </div>
   )

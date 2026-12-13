@@ -13,6 +13,9 @@ import {
   type DocumentVersionRead,
 } from "../api/documentVaultApi"
 import DocumentPreviewModal from "../components/DocumentPreviewModal"
+import DocumentGroupeRepliable from "../components/documentVault/DocumentGroupeRepliable"
+import { getAuditableDocumentTypes, getLatestAudits, type AuditDernier } from "../api/documentAuditApi"
+import AuditBoutonAnalyse from "../components/documentAudit/AuditBoutonAnalyse"
 import { triggerBlobDownload } from "../utils/blobDownload"
 import type { MyProjectOutletContext } from "./MyProjectLayout"
 
@@ -73,6 +76,17 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })
 }
 
+// Documents générés par Wink : plusieurs fichiers portent le même nom, seule la date de génération les
+// distingue. On l'écrit « Version du … à HH:MM » (l'heure sépare deux générations du même jour).
+// Les autres types (fichiers déposés) gardent la date seule.
+const GENERATED_TYPES: DocumentType[] = ["pacte_fondateurs", "statuts"]
+
+function formatVersionLabel(doc: { document_type: DocumentType; created_at: string }): string {
+  if (!GENERATED_TYPES.includes(doc.document_type)) return formatDate(doc.created_at)
+  const heure = new Date(doc.created_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+  return `Version du ${formatDate(doc.created_at)} à ${heure}`
+}
+
 // Icônes en ligne, même convention que StepDetailPopup.tsx (viewBox 0 0 24 24,
 // strokeWidth={2}, `className` reçu du parent) — pas de librairie d'icônes
 // installée dans le projet, inutile d'en ajouter une pour 3 pictogrammes.
@@ -95,8 +109,28 @@ function DownloadIcon({ className }: { className?: string }) {
   )
 }
 
-function ChevronIcon({ className }: { className?: string }) {
+/** Icône du bouton d'analyse : un bouclier. Distincte de l'aperçu et du
+ *  téléchargement, qui sont les deux autres actions de la ligne. */
+function ShieldIcon({ className }: { className?: string }) {
   return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M10 2.5 4 4.8v4.4c0 3.6 2.4 6.9 6 8.3 3.6-1.4 6-4.7 6-8.3V4.8L10 2.5Z"
+      />
+    </svg>
+  )
+}
+
+function ChevronIcon({ className }: { className?: string }) {  return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={className}>
       <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
     </svg>
@@ -156,6 +190,58 @@ export default function DocumentVaultPage() {
 
   // Document dont l'aperçu est ouvert en popup — null quand la popup est fermée.
   const [previewDoc, setPreviewDoc] = useState<DocumentVaultItemRead | null>(null)
+
+  // Types que l'audit couvre, venus du moteur. Tant qu'on ne sait pas, on
+  // n'affiche aucun bouton : proposer « Analyser » sur un type sans contrôle
+  // mènerait à un « aucun contrôle défini », ce qui est un cul-de-sac et pas
+  // une information.
+  const [typesAnalysables, setTypesAnalysables] = useState<string[] | null>(null)
+
+  useEffect(() => {
+    if (!accessToken) return
+    getAuditableDocumentTypes(accessToken)
+      .then(setTypesAnalysables)
+      // En cas d'échec, aucun bouton : mieux vaut l'absence de l'action qu'une
+      // action qui mène à une page d'explication.
+      .catch(() => setTypesAnalysables([]))
+  }, [accessToken])
+
+  // Dernière analyse de chaque document (une requête pour toute la liste, pas une par document).
+  // Sert au libellé du bouton : « Analyser » / « Analyse en cours · n/5 » / « Voir l'analyse ».
+  const [dernieres, setDernieres] = useState<Record<string, AuditDernier>>({})
+  // +1 à chaque lecture terminée, réussie ou non : c'est ce qui cadence la relecture ci-dessous.
+  const [lectures, setLectures] = useState(0)
+  const uneAnalyseEnCours = Object.values(dernieres).some((d) => d.statut === "en_cours")
+
+  // Échec de lecture : on garde ce qui était affiché (un bouton périmé vaut mieux qu'un bouton qui disparaît).
+  const lireDernieres = () =>
+    getLatestAudits(accessToken ?? "", project.id)
+      .then((liste) => setDernieres(Object.fromEntries(liste.map((d) => [d.document_id, d]))))
+      .catch(() => undefined)
+      .finally(() => setLectures((n) => n + 1))
+
+  useEffect(() => {
+    if (!accessToken) return
+    void lireDernieres()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lireDernieres est recréée à chaque rendu
+  }, [accessToken, project.id])
+
+  // Tant qu'une analyse tourne : relecture toutes les 4 s pour que « n/5 » avance, puis passe à
+  // « Voir l'analyse ». Rien ne tourne si aucune analyse n'est en cours ; onglet masqué, on attend son retour.
+  useEffect(() => {
+    if (!accessToken || !uneAnalyseEnCours) return
+    let minuteur: number | undefined
+    const auRetour = () => {
+      if (!document.hidden) void lireDernieres()
+    }
+    if (document.hidden) document.addEventListener("visibilitychange", auRetour, { once: true })
+    else minuteur = window.setTimeout(() => void lireDernieres(), 4000)
+    return () => {
+      window.clearTimeout(minuteur)
+      document.removeEventListener("visibilitychange", auRetour)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lireDernieres est recréée à chaque rendu
+  }, [accessToken, project.id, uneAnalyseEnCours, lectures])
 
   useEffect(() => {
     if (!accessToken) return
@@ -246,9 +332,10 @@ export default function DocumentVaultPage() {
             {DOCUMENT_TYPE_LABEL[documentType] ?? documentType}
           </h2>
           <div className="flex flex-col gap-2">
-            {documents
-              .filter((doc) => doc.document_type === documentType)
-              .map((doc) => {
+            <DocumentGroupeRepliable
+              documents={documents.filter((doc) => doc.document_type === documentType)}
+              masqueurAttire={(doc) => dernieres[doc.id]?.statut === "en_cours"}
+              renderDocument={(doc) => {
                 const isExpanded = expandedDocId === doc.id
                 const hasHistory = doc.version_count > 1
 
@@ -275,13 +362,21 @@ export default function DocumentVaultPage() {
                           <span className="flex items-center gap-1.5 text-xs text-gray-400">
                             <span>{formatFileSize(doc.size_bytes)}</span>
                             <span>·</span>
-                            <span>{formatDate(doc.created_at)}</span>
+                            <span>{formatVersionLabel(doc)}</span>
                             {downloadingId === doc.id && <span className="text-gray-500">Téléchargement…</span>}
                           </span>
                         </span>
                       </button>
 
                       <div className="flex shrink-0 items-center gap-2">
+                        {typesAnalysables?.includes(doc.document_type) && (
+                          <AuditBoutonAnalyse
+                            documentId={doc.id}
+                            dernier={dernieres[doc.id]}
+                            icone={<ShieldIcon className="h-4 w-4" />}
+                          />
+                        )}
+
                         <button
                           type="button"
                           onClick={() => handleDownload(doc)}
@@ -365,7 +460,8 @@ export default function DocumentVaultPage() {
                     )}
                   </div>
                 )
-              })}
+              }}
+            />
           </div>
         </div>
       ))}
@@ -379,6 +475,7 @@ export default function DocumentVaultPage() {
           onClose={() => setPreviewDoc(null)}
         />
       )}
+
     </div>
   )
 }

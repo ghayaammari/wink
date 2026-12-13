@@ -17,6 +17,7 @@ appelant.
 from __future__ import annotations
 
 import os
+import re
 import threading
 import time
 
@@ -37,6 +38,26 @@ def get_groq_api_keys() -> list[str]:
             candidates.append(val)
     for val in os.environ.get("GROQ_API_KEYS", "").split(","):
         val = val.strip()
+        if val and val not in candidates:
+            candidates.append(val)
+    return candidates
+
+
+_SEPARATEURS = re.compile(r"[,;\s]+")
+
+
+def get_api_keys_from_variable(name: str) -> list[str]:
+    """Cles listees dans UNE variable d'environnement dediee, dedupliquees.
+
+    Separees par des virgules, des points-virgules ou des retours a la ligne
+    (une cle Groq ne contient aucun de ces caracteres), guillemets retires.
+    Sert a donner a un agent ses propres cles (ex. `GROQ_API_KEYS_audit_agent`)
+    sans toucher aux variables partagees lues par `get_groq_api_keys()` : un
+    agent qui sature ses cles ne prive pas les autres des leurs.
+    """
+    candidates: list[str] = []
+    for val in _SEPARATEURS.split(os.environ.get(name, "")):
+        val = val.strip().strip("\"'")
         if val and val not in candidates:
             candidates.append(val)
     return candidates
@@ -70,9 +91,20 @@ class GroqKeyPool:
             self._last_used[key] = now
         return key
 
-    def cooldown(self, key: str) -> None:
+    def cooldown(self, key: str, duration_s: float | None = None) -> None:
+        """Met la cle en pause. `duration_s` : duree annoncee par Groq (ex. « try again
+        in 5m32s » pour un quota journalier) ; sans elle, le cooldown par defaut."""
+        duree = self._cooldown_s if duration_s is None else duration_s
         with self._lock:
-            self._cooldown_until[key] = time.monotonic() + self._cooldown_s
+            self._cooldown_until[key] = time.monotonic() + duree
+
+    def seconds_until_available(self) -> float:
+        """0 si au moins une cle est utilisable maintenant, sinon l'attente (secondes)
+        avant que la premiere redevienne utilisable."""
+        now = time.monotonic()
+        with self._lock:
+            reveils = [self._cooldown_until.get(key, 0.0) for key in self._keys]
+        return max(0.0, min(reveils) - now)
 
     @property
     def size(self) -> int:

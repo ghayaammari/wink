@@ -3,8 +3,10 @@
     "type_critere": "duree_maximale",
     "description_critere": "La durée de l'inaliénabilité partielle (plafond en % des titres) ne doit pas excéder 10 ans, conformément à la limite légale applicable aux clauses d'inaliénabilité de titres de société.",
     "valeur_limite": {
+      "variable": "duree_maximale_inalienabilite",
       "unite": "annees",
-      "max": 10
+      "max": 10,
+      "gravite": "bloquant"
     },
     "base_legale": "Article L. 227-13 du Code de commerce (SAS) -- clause d'inaliénabilité limitée à 10 ans.",
     "code_clause": "inalienabilite_fondateurs_partielle_plafond"

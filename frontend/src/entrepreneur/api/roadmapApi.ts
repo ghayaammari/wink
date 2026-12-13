@@ -33,6 +33,9 @@ export interface RoadmapItemRead {
   node_id: string
   groupe: string
   ordre: number
+  // Live depuis roadmap_nodes : seules certaines étapes appellent un justificatif.
+  preuve_requise: boolean
+  preuve_attendue: string | null
   statut: RoadmapItemStatut
   node_snapshot: RoadmapNodeSnapshot
   // Prérequis directs (ids de nœuds), exposés en live par le backend — voir

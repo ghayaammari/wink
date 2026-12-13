@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from agents.orchestrator.copilot_agent_service import CopilotAgentError
 from backend.entrepreneur.schemas.copilot_schemas import (
+    CopilotConversationCreateRequest,
     CopilotConversationDetail,
     CopilotConversationSummary,
     CopilotMessageRequest,
@@ -59,6 +60,7 @@ def _handle_copilot_error(exc: Exception) -> HTTPException:
 )
 def creer_conversation_copilot(
     project_id: UUID,
+    body: CopilotConversationCreateRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CopilotConversationSummary:
@@ -106,6 +108,14 @@ def envoyer_message_copilot(
     db: Session = Depends(get_db),
 ) -> CopilotMessageResponse:
     try:
-        return send_message(db, current_user, project_id, conversation_id, body.content, body.tronquer_a)
+        return send_message(
+            db,
+            current_user,
+            project_id,
+            conversation_id,
+            body.content,
+            body.tronquer_a,
+            body.context,
+        )
     except (ProjectError, CopilotConversationError, CopilotAgentError) as exc:
         raise _handle_copilot_error(exc)

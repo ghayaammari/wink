@@ -1,6 +1,11 @@
+import { Briefcase, Target } from "lucide-react"
 import { type FormEvent, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { ApiError } from "../../shared/api/authApi"
+import OnboardingShell from "../../shared/components/onboarding/OnboardingShell"
+import { ONBOARDING_INPUT_CLASS } from "../../shared/components/onboarding/onboardingStyles"
+import StepActions from "../../shared/components/onboarding/StepActions"
+import type { StepItem } from "../../shared/components/onboarding/StepList"
 import { useAuth } from "../../shared/context/AuthContext"
 import { completeOnboarding, type InvestorType } from "../api/investorProfileApi"
 
@@ -13,15 +18,26 @@ const INVESTOR_TYPE_OPTIONS: { value: InvestorType; label: string }[] = [
   { value: "autre", label: "Autre" },
 ]
 
-/** Onboarding investisseur — parcours linéaire (pas de branchement comme
- * chercheur/entrepreneur), un seul appel POST /investisseur/onboarding.
- * investor_type est obligatoire (voir InvestorOnboardingRequest côté
- * backend). Au moins un des deux champs restants (thèse ou email de
- * contact) est aussi requis pour soumettre — validé ici pour un message
- * immédiat sans aller-retour serveur. */
+const STEPS: StepItem[] = [
+  { id: "identity", label: "Qui êtes-vous ?", description: "Votre type d'investisseur et le nom de votre structure.", icon: Briefcase },
+  {
+    id: "approach",
+    label: "Votre approche",
+    description: "Votre thèse d'investissement et un contact pour les startups. Tout reste modifiable plus tard.",
+    icon: Target,
+  },
+]
+
+/** Onboarding investisseur en 2 étapes (identité, approche), un seul appel
+ * POST /investisseur/onboarding à la fin. investor_type est obligatoire (voir
+ * InvestorOnboardingRequest côté backend). Au moins un des deux champs de la
+ * 2e étape (thèse ou email de contact) est aussi requis — validé ici pour un
+ * message immédiat sans aller-retour serveur. Les réponses vivent dans l'état
+ * local : un rechargement de page les efface. */
 export default function InvestorOnboardingPage() {
   const { accessToken } = useAuth()
   const navigate = useNavigate()
+  const [stepIndex, setStepIndex] = useState(0)
   const [investorType, setInvestorType] = useState<InvestorType | "">("")
   const [organizationName, setOrganizationName] = useState("")
   const [investmentThesis, setInvestmentThesis] = useState("")
@@ -29,16 +45,27 @@ export default function InvestorOnboardingPage() {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const isLastStep = stepIndex === STEPS.length - 1
+
+  function goTo(index: number) {
+    setError(null)
+    setStepIndex(index)
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!accessToken) return
 
     if (!investorType) {
-      setError("Sélectionne ton type d'investisseur.")
+      setError("Sélectionnez votre type d'investisseur.")
       return
     }
+    if (!isLastStep) {
+      goTo(stepIndex + 1)
+      return
+    }
+    if (!accessToken) return
     if (!investmentThesis.trim() && !contactEmail.trim()) {
-      setError("Renseigne au moins ta thèse d'investissement ou ton email de contact.")
+      setError("Renseignez au moins votre thèse d'investissement ou votre email de contact.")
       return
     }
 
@@ -60,78 +87,74 @@ export default function InvestorOnboardingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg p-8">
-      <h1 className="mb-1 text-xl font-semibold text-gray-900">Bienvenue</h1>
-      <p className="mb-6 text-sm text-gray-500">
-        Quelques informations pour démarrer — tout reste modifiable plus tard depuis ton profil.
-      </p>
-
+    <OnboardingShell
+      steps={STEPS}
+      currentIndex={stepIndex}
+      onStepSelect={goTo}
+      completion={Math.round((stepIndex / STEPS.length) * 100)}
+      progressLabel="Progression"
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-gray-600">Quel type d'investisseur es-tu ?</span>
-          <select
-            value={investorType}
-            onChange={(e) => setInvestorType(e.target.value as InvestorType)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700"
-          >
-            <option value="">Sélectionner...</option>
-            {INVESTOR_TYPE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {stepIndex === 0 && (
+          <>
+            <select
+              aria-label="Type d'investisseur"
+              value={investorType}
+              onChange={(e) => setInvestorType(e.target.value as InvestorType)}
+              className={ONBOARDING_INPUT_CLASS}
+            >
+              <option value="">Quel type d'investisseur êtes-vous ?</option>
+              {INVESTOR_TYPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              aria-label="Organisation (optionnel)"
+              value={organizationName}
+              onChange={(e) => setOrganizationName(e.target.value)}
+              placeholder="Nom du fonds ou de l'organisation (optionnel)"
+              className={ONBOARDING_INPUT_CLASS}
+            />
+          </>
+        )}
 
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-gray-600">
-            Représentez-vous une organisation ? (optionnel)
-          </span>
-          <input
-            type="text"
-            value={organizationName}
-            onChange={(e) => setOrganizationName(e.target.value)}
-            placeholder="Nom du fonds ou de l'organisation"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-        </label>
+        {stepIndex === 1 && (
+          <>
+            <textarea
+              aria-label="Thèse d'investissement"
+              value={investmentThesis}
+              onChange={(e) => setInvestmentThesis(e.target.value)}
+              rows={5}
+              placeholder="Quels types de startups recherchez-vous ?"
+              className={ONBOARDING_INPUT_CLASS}
+            />
+            <input
+              type="email"
+              aria-label="Email de contact"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+              placeholder="Email de contact (ex : contact@fonds.com)"
+              className={ONBOARDING_INPUT_CLASS}
+            />
+          </>
+        )}
 
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-gray-600">
-            Décrivez votre thèse d'investissement : quels types de startups recherchez-vous ?
-          </span>
-          <textarea
-            value={investmentThesis}
-            onChange={(e) => setInvestmentThesis(e.target.value)}
-            rows={4}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-        </label>
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
 
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-gray-600">
-            Quelle adresse email souhaitez-vous que les startups utilisent pour vous répondre ?
-          </span>
-          <input
-            type="email"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-            placeholder="contact@fonds.com"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-        </label>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {isSubmitting ? "Enregistrement..." : "Terminer"}
-        </button>
+        <StepActions
+          onBack={stepIndex > 0 ? () => goTo(stepIndex - 1) : undefined}
+          primaryLabel={isLastStep ? "Terminer" : "Continuer"}
+          isLoading={isSubmitting}
+        />
       </form>
-    </div>
+    </OnboardingShell>
   )
 }
 

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import trafilatura, bs4, lxml, pypdf, requests; print\\('all present'\\)\")",
+      "Bash(python -c ' *)"
+    ]
+  }
+}

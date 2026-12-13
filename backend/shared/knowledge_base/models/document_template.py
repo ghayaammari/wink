@@ -64,6 +64,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Index,
     Integer,
     String,
     Text,
@@ -91,6 +92,10 @@ class DocumentTemplate(Base):
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
     )
     document_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    # Identifiant technique de l'article parent dans le document (ex. "1",
+    # "2", "preambule"). Rempli par les scripts de backfill Phase 4 ; NULL
+    # pour une section qui n'appartient à aucun article.
+    article_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
     # Clé technique (ex-`nom_section`) — jamais affichée, voir le renommage
     # documenté ci-dessus. Utilisée dans l'URL de l'API et comme clé du JSON
     # `document_generation_sessions.reponses`.
@@ -159,6 +164,11 @@ class DocumentTemplate(Base):
 
     __table_args__ = (
         UniqueConstraint("document_type", "ordre", name="uq_document_templates_type_ordre"),
+        Index(
+            "ix_document_templates_document_type_article_reference",
+            "document_type",
+            "article_reference",
+        ),
         CheckConstraint(
             f"comportement_section IN {_COMPORTEMENT_SECTION}", name="ck_document_templates_comportement_section"
         ),

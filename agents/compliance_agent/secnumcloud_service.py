@@ -21,7 +21,11 @@ from typing import Callable
 from pydantic import BaseModel, Field
 
 from agents.config.loader import get_llm_config, get_prompts
-from agents.shared.groq_runtime.react_agent_runner import ReactAgentError, run_react_agent
+from agents.shared.groq_runtime.react_agent_runner import (
+    RETRY_AFTER_MAX_DIAGNOSTIC_S,
+    ReactAgentError,
+    run_react_agent,
+)
 
 
 class SecnumcloudAgentError(ReactAgentError):
@@ -89,6 +93,7 @@ def generate_secnumcloud_parcours(tools: list[Callable]) -> SecnumcloudParcoursR
             # et le prompt raccourci (moins de tokens par appel) -- aucun des
             # deux ne touche au nombre d'etapes autorisees.
             recursion_limit=15,
+            retry_after_max_s=RETRY_AFTER_MAX_DIAGNOSTIC_S,
         )
     except ReactAgentError as exc:
         raise SecnumcloudAgentError(str(exc)) from exc

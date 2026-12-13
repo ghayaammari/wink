@@ -1,11 +1,24 @@
-import { GoogleLogin } from "@react-oauth/google"
 import { type FormEvent, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ApiError, type Role, signup, signupGoogle } from "../api/authApi"
+import AuthButton from "../components/auth/AuthButton"
+import AuthError from "../components/auth/AuthError"
+import GoogleAuthButton from "../components/auth/GoogleAuthButton"
+import AuthLayout from "../components/auth/AuthLayout"
+import AuthStep from "../components/auth/AuthStep"
+import BackButton from "../components/auth/BackButton"
+import TextField from "../components/auth/TextField"
 import RoleSelector from "../components/RoleSelector"
 import { useAuth } from "../context/AuthContext"
 
 type SignupStep = "role" | "method" | "email"
+
+/** Phrase du panneau de marque selon le profil choisi (neutre tant qu'il n'est pas choisi). */
+const BRAND_TITLES: Record<Role, string> = {
+  entrepreneur: "Créez votre startup en toute conformité.",
+  chercheur: "Faites connaître vos recherches aux startups.",
+  investisseur: "Découvrez des startups conformes et vérifiées.",
+}
 
 export default function SignupPage() {
   // Un seul bloc affiché à la fois — rôle, puis méthode, puis formulaire —
@@ -53,115 +66,102 @@ export default function SignupPage() {
     }
   }
 
-  return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-4">
-      <h1 className="text-2xl font-semibold text-gray-900">Créer un compte</h1>
+  const subtitles: Record<SignupStep, string> = {
+    role: "Quel est votre profil ?",
+    method: "Comment souhaitez-vous vous inscrire ?",
+    email: "Quelques informations suffisent.",
+  }
 
+  return (
+    <AuthLayout
+      title="Créer un compte"
+      brandTitle={role ? BRAND_TITLES[role] : undefined}
+      subtitle={subtitles[step]}
+      footer={
+        <>
+          Déjà un compte ?{" "}
+          <Link to="/login" className="font-medium text-coral-600 hover:underline">
+            Se connecter
+          </Link>
+        </>
+      }
+    >
       {step === "role" && (
-        <RoleSelector
-          value={role}
-          onChange={(newRole) => {
-            setRole(newRole)
-            setStep("method")
-          }}
-        />
+        <AuthStep key="role">
+          <RoleSelector
+            value={role}
+            onChange={(newRole) => {
+              setRole(newRole)
+              setStep("method")
+            }}
+          />
+        </AuthStep>
       )}
 
       {step === "method" && (
-        <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => setStep("role")}
-            className="self-start text-sm text-gray-500 hover:underline"
-          >
-            ← Retour
-          </button>
+        <AuthStep key="method">
+          <BackButton onClick={() => setStep("role")} />
 
-          <div className="flex justify-center">
-            <GoogleLogin
-              onSuccess={(res) => res.credential && handleGoogleSuccess(res.credential)}
-              onError={() => setError("La connexion Google a échoué.")}
-              text="signup_with"
-              shape="pill"
-            />
-          </div>
+          <GoogleAuthButton
+            text="signup_with"
+            onCredential={handleGoogleSuccess}
+            onError={() => setError("La connexion Google a échoué.")}
+          />
 
-          <button
-            type="button"
-            onClick={() => setStep("email")}
-            className="rounded-full border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:border-gray-400"
-          >
+          <AuthButton variant="outline" onClick={() => setStep("email")}>
             S'inscrire avec email
-          </button>
+          </AuthButton>
 
-          {error && <p className="text-center text-sm text-red-600">{error}</p>}
-        </div>
+          <AuthError message={error} />
+        </AuthStep>
       )}
 
       {step === "email" && (
-        <form onSubmit={handleEmailSubmit} className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => setStep("method")}
-            className="self-start text-sm text-gray-500 hover:underline"
-          >
-            ← Retour
-          </button>
-
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              type="text"
-              placeholder="Prénom"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
+        <AuthStep key="email">
+          <BackButton onClick={() => setStep("method")} />
+          <form onSubmit={handleEmailSubmit} className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                label="Prénom"
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+              />
+              <TextField
+                label="Nom"
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+              />
+            </div>
+            <TextField
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
-            <input
-              type="text"
-              placeholder="Nom"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
+            <TextField
+              label="Mot de passe (8 caractères minimum)"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              minLength={8}
             />
-          </div>
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
-          <input
-            type="password"
-            placeholder="Mot de passe (8 caractères minimum)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-          />
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+            <AuthError message={error} />
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {isSubmitting ? "Création..." : "Créer mon compte"}
-          </button>
-        </form>
+            <AuthButton type="submit" loading={isSubmitting}>
+              {isSubmitting ? "Création..." : "Créer mon compte"}
+            </AuthButton>
+          </form>
+        </AuthStep>
       )}
-
-      <p className="text-center text-sm text-gray-500">
-        Déjà un compte ?{" "}
-        <Link to="/login" className="font-medium text-indigo-600 hover:underline">
-          Se connecter
-        </Link>
-      </p>
-    </div>
+    </AuthLayout>
   )
 }

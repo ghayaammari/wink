@@ -21,6 +21,17 @@ export type DomaineRedirection = "rgpd" | "ai-act" | "secteur"
 // project_fintech_gap_analysis_service.py).
 export type RapportDomaine = "rgpd" | "ai-act" | "healthtech" | "fintech"
 
+export interface CopilotMessageContext {
+  topic?: string | null
+  domain?: string | null
+  document_type?: string | null
+  document_session_id?: string | null
+  section_code?: string | null
+  clause_code?: string | null
+  article_reference?: string | null
+  selected_text?: string | null
+}
+
 // Champs alignes exactement sur backend/entrepreneur/schemas/copilot_schemas.py
 // (meme convention snake_case que rediriger_vers deja utilise avant cette
 // revision -- pas de camelCase cote client pour les champs qui traversent
@@ -31,9 +42,12 @@ export interface CopilotMessage {
   rediriger_vers?: DomaineRedirection | null
   rapport_disponible?: RapportDomaine | null
   ancrage_verifie?: boolean | null
+  sources?: Array<Record<string, unknown>> | null
+  context?: CopilotMessageContext | null
 }
 
 export interface CopilotMessageResponse {
+  conversation_id: string
   reponse: string
   rediriger_vers: DomaineRedirection | null
   // null = pas de verification effectuee (reponse generale sans recherche
@@ -41,11 +55,15 @@ export interface CopilotMessageResponse {
   // (verification faite, affirmations non etayees trouvees). Voir
   // agents/shared/groq_runtime/grounding_verification_service.py.
   ancrage_verifie: boolean | null
+  sources?: Array<Record<string, unknown>> | null
 }
 
 export interface CopilotConversationSummary {
   id: string
   titre: string
+  primary_topic: string
+  topics: string[]
+  document_session_id: string | null
   created_at: string
   updated_at: string
 }
@@ -80,9 +98,13 @@ async function request<T>(accessToken: string, path: string, options: RequestIni
   return (await response.json()) as T
 }
 
-export function createConversation(accessToken: string, projectId: string): Promise<CopilotConversationSummary> {
+export function createConversation(
+  accessToken: string,
+  projectId: string,
+): Promise<CopilotConversationSummary> {
   return request<CopilotConversationSummary>(accessToken, `/projects/${projectId}/copilot/conversations`, {
     method: "POST",
+    body: JSON.stringify({}),
   })
 }
 
@@ -109,13 +131,18 @@ export function sendCopilotMessage(
   // Voir CopilotMessageRequest.tronquer_a (backend) -- uniquement pour
   // "editer un message precedent et renvoyer" (CopilotPage.tsx).
   tronquerA?: number,
+  context?: CopilotMessageContext,
 ): Promise<CopilotMessageResponse> {
   return request<CopilotMessageResponse>(
     accessToken,
     `/projects/${projectId}/copilot/conversations/${conversationId}/message`,
     {
       method: "POST",
-      body: JSON.stringify({ content, tronquer_a: tronquerA ?? null }),
+      body: JSON.stringify({
+        content,
+        tronquer_a: tronquerA ?? null,
+        context: context ?? {},
+      }),
     },
   )
 }

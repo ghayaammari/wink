@@ -181,11 +181,21 @@ class GeneratedDocumentRead(BaseModel):
     """Réponse de la finalisation — POST .../finalize. Reflète `documents` +
     sa version courante, pas un schéma séparé pour éviter la duplication avec
     document_vault_schemas.py (mais délibérément un sous-ensemble minimal ici,
-    pas un import croisé : cette route n'a besoin que de l'id et de l'URL)."""
+    pas un import croisé : cette route n'a besoin que de l'id et du nom).
+
+    `secure_url` RETIRÉ (26/09/2026) : c'est l'URL de livraison CDN de
+    Cloudinary pour une ressource `raw`, et Cloudinary bloque par défaut la
+    livraison publique des PDF depuis avril 2024 ("Restricted media types") --
+    un `<a href>` dessus affichait « Cette page n'est pas disponible pour le
+    moment » (constaté sur le pacte ET les statuts). Le frontend passe par
+    `GET /projects/{id}/documents/{document_id}/download`, qui régénère une URL
+    signée (`cloudinary_service.build_signed_raw_url`) et sert les octets avec
+    son propre `Content-Disposition` -- voir
+    document_vault_service.get_document_download. Le champ ne reviendra pas :
+    exposer une URL de stockage non ouvrable est un piège, pas une commodité."""
 
     document_id: UUID
     document_type: str
-    secure_url: str
     original_filename: str
 
 

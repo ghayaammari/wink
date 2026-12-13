@@ -1,0 +1,758 @@
+{
+  "schema_version": "2.1",
+  "source": "Étapes de création d'une startup (SAS) en France — Wink, refonte du 06/10/2026 à partir des informations réellement exigées par les statuts, le pacte, l'annonce légale et la DBE",
+  "stage": "pre-seed",
+  "groupes": [
+    {
+      "id": "g0_cadrage_societe",
+      "label": "Cadrer la société",
+      "objectif": "Fixer les choix qui définissent la société : forme, nom, adresse, activité.",
+      "sortie": "Forme, dénomination, siège, objet social, durée et exercice décidés."
+    },
+    {
+      "id": "g1_associes_dirigeants",
+      "label": "Associés et dirigeants",
+      "objectif": "Décider qui possède la société (apports, capital) et qui la dirige.",
+      "sortie": "Tableau des associés et du capital, dirigeants désignés."
+    },
+    {
+      "id": "g2_statuts_capital",
+      "label": "Statuts, capital et pacte",
+      "objectif": "Rédiger les statuts, constituer le capital, puis signer les statuts (et le pacte).",
+      "sortie": "Statuts signés, capital déposé, pacte de fondateurs prêt."
+    },
+    {
+      "id": "g3_pieces_dossier",
+      "label": "Pièces du dossier",
+      "objectif": "Produire les pièces exigées pour l'immatriculation et contrôler leur cohérence.",
+      "sortie": "Dossier complet et cohérent, prêt à déposer."
+    },
+    {
+      "id": "g4_immatriculation",
+      "label": "Immatriculation",
+      "objectif": "Déposer le dossier, suivre son instruction, obtenir le Kbis.",
+      "sortie": "Société immatriculée, Kbis en main."
+    },
+    {
+      "id": "g5_apres_immatriculation",
+      "label": "Après l'immatriculation",
+      "objectif": "Mettre la société en état de fonctionner : fonds, registres, administrations, assurances, fiscalité.",
+      "sortie": "Société opérationnelle et en règle."
+    }
+  ],
+  "noeuds": [
+    {
+      "id": "choix_forme_juridique",
+      "groupe": "g0_cadrage_societe",
+      "nom": "Choisir la forme juridique",
+      "input": "Nombre de cofondateurs, projet de levée de fonds ou de BSPCE, rôle de chaque associé, niveau de protection sociale et de responsabilité souhaité",
+      "description": "Choix de la forme de société (SAS/SASU, SARL/EURL, SA…). Elle fixe les règles des statuts, les dirigeants possibles et le régime social du dirigeant. Produit : la forme retenue, utilisée par toutes les étapes suivantes.",
+      "details_pratiques": "Pour une startup qui prévoit de lever des fonds ou d'émettre des BSPCE, la SAS (SASU si fondateur unique) est le choix le plus courant : grande liberté statutaire, entrée facile d'investisseurs, BSPCE possibles (réservés aux sociétés par actions soumises à l'IS). Le président de SAS est assimilé salarié (régime général, sans assurance chômage) s'il est rémunéré ; le gérant majoritaire de SARL est travailleur non salarié (TNS) : cotisations plus faibles, protection sociale moindre. Wink génère aujourd'hui les statuts SAS uniquement.",
+      "administration_liee": null,
+      "source_legale": "Code de commerce, art. L.227-1 et suivants (SAS) ; art. L.223-1 et suivants (SARL)",
+      "depends_on": [],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "choix_nom_societe",
+        "choix_domiciliation",
+        "definition_objet_social"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "choix_nom_societe",
+      "groupe": "g0_cadrage_societe",
+      "nom": "Choisir le nom de la société et vérifier qu'il est disponible",
+      "input": "Une ou plusieurs idées de dénomination (et de sigle ou nom commercial éventuel)",
+      "description": "Choix de la dénomination sociale, puis vérification de sa disponibilité avant de l'inscrire dans les statuts. Produit : la dénomination validée (et le sigle, si besoin).",
+      "details_pratiques": "Deux vérifications indépendantes : la dénomination sociale déjà utilisée par une autre société (base du RCS) et les marques antérieures (base de l'INPI). Un nom peut être libre sur l'une et pris sur l'autre. Vérifier aussi le nom de domaine et les comptes de réseaux sociaux. La dénomination ne devient officielle qu'une fois inscrite dans les statuts puis immatriculée.",
+      "administration_liee": "INPI (base des marques) + RCS (Infogreffe / API Recherche d'Entreprises)",
+      "source_legale": null,
+      "depends_on": [],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "choix_forme_juridique",
+        "choix_domiciliation",
+        "definition_objet_social"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "choix_domiciliation",
+      "groupe": "g0_cadrage_societe",
+      "nom": "Choisir l'adresse du siège social et réunir son justificatif",
+      "input": "Adresse envisagée : domicile du dirigeant, local, espace de coworking ou société de domiciliation",
+      "description": "Choix de l'adresse du siège social et obtention du justificatif correspondant. Produit : l'adresse du siège, la ville du greffe compétent (ville du RCS) et le justificatif de domiciliation.",
+      "details_pratiques": "Le siège est une mention obligatoire des statuts. Il détermine le greffe du tribunal de commerce compétent (donc la ville d'immatriculation citée dans les actes) et le département de l'annonce légale. Justificatif selon le cas : domicile du dirigeant (justificatif de domicile + attestation de domiciliation, sous réserve du bail ou du règlement de copropriété), bail commercial, contrat de domiciliation avec une société de domiciliation, contrat de coworking prévoyant la domiciliation. Le même justificatif sert pour le compte de dépôt, les statuts et le dossier d'immatriculation.",
+      "administration_liee": null,
+      "source_legale": "Code de commerce, art. L.210-2 (siège : mention obligatoire des statuts) ; art. L.123-11-1 (siège au domicile du représentant légal)",
+      "depends_on": [],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "choix_forme_juridique",
+        "choix_nom_societe",
+        "definition_objet_social"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Justificatif d'occupation du siège (bail, attestation d'hébergement, contrat de domiciliation) et justificatif de domicile récent"
+    },
+    {
+      "id": "definition_objet_social",
+      "groupe": "g0_cadrage_societe",
+      "nom": "Définir l'activité, l'objet social et la durée",
+      "input": "Description du projet (issue de l'onboarding), activités actuelles et prévisibles, secteur d'activité",
+      "description": "Rédaction de l'objet social et choix de la durée de la société. Produit : objet social, durée, et repérage des autorisations propres au secteur.",
+      "details_pratiques": "L'objet social est une mention obligatoire des statuts : assez large pour couvrir l'évolution du produit, sans être vague. Durée maximale : 99 ans. Exercice comptable : année civile par défaut ; le premier exercice peut être plus long qu'un an (jusqu'à 24 mois). Si l'activité est réglementée (santé, finance, bâtiment, immobilier…), une autorisation, une qualification ou une assurance peut être exigée avant l'immatriculation ou le démarrage : à repérer dès maintenant. Raison d'être et statut ESS sont facultatifs.",
+      "administration_liee": null,
+      "source_legale": "Code de commerce, art. L.210-2 (objet et durée : mentions obligatoires des statuts) ; Code civil, art. 1838 (durée maximale de 99 ans)",
+      "depends_on": [],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "choix_forme_juridique",
+        "choix_nom_societe",
+        "choix_domiciliation"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "depot_marque",
+      "groupe": "g0_cadrage_societe",
+      "nom": "Déposer la marque et le logo (facultatif)",
+      "input": "Nom et logo à protéger, activité (pour choisir les classes de Nice), nom validé comme disponible",
+      "description": "Dépôt facultatif de la marque ou du logo à l'INPI pour protéger le nom, indépendamment de l'existence de la société. Produit : dépôt de marque (numéro et date de dépôt).",
+      "details_pratiques": "Démarche distincte de l'immatriculation : immatriculer une société sous un nom ne le protège pas comme marque. Choisir les classes de Nice selon l'activité (ex. classes 9 et 42 pour un logiciel ou un SaaS). Déposer de préférence avant que le nom ne devienne public (annonce légale, communication). Coût INPI : à partir de 190 € pour une classe, puis un supplément par classe additionnelle.",
+      "administration_liee": "INPI (procédure distincte de l'immatriculation)",
+      "source_legale": null,
+      "depends_on": [
+        "choix_nom_societe"
+      ],
+      "applicable_if": {
+        "objectifs_immediats_contains": "protection_marque_code"
+      },
+      "bloquant": false,
+      "parallele_avec": [],
+      "recommande_avant": [
+        "annonce_legale"
+      ],
+      "preuve_requise": true,
+      "preuve_attendue": "Récépissé de dépôt de l'INPI"
+    },
+    {
+      "id": "associes_apports_capital",
+      "groupe": "g1_associes_dirigeants",
+      "nom": "Définir les associés, leurs apports et la répartition du capital",
+      "input": "Liste des associés (personnes physiques ou morales), ce que chacun apporte (argent, bien, savoir-faire), accord de principe entre cofondateurs",
+      "description": "Décision de qui est associé, combien chacun apporte et sous quelle forme, du montant du capital, du nombre d'actions et de leur valeur nominale, de la répartition du capital et des droits de vote. Produit : le tableau des associés et du capital, base des statuts, de la DBE, du pacte et du choix IS/IR.",
+      "details_pratiques": "Pas de capital minimum en SAS (1 € possible). Capital = nombre d'actions × valeur nominale. Trois types d'apport : numéraire (argent), nature (bien, matériel, propriété intellectuelle : à évaluer, voir l'étape dédiée) et industrie (savoir-faire ou travail : ne forme pas le capital). Pour chaque associé personne physique : nom, date et lieu de naissance, nationalité, adresse, situation matrimoniale ; pour une personne morale : dénomination, forme, capital, siège, ville du RCS, SIREN, représentant. Avec plusieurs cofondateurs, s'accorder dès maintenant sur la répartition, les rôles, le vesting et les règles de sortie : ils seront formalisés dans le pacte de fondateurs. Dans Wink : page « Équipe & capital ».",
+      "administration_liee": null,
+      "source_legale": "Code civil, art. 1843-2 (l'apport en industrie ne concourt pas à la formation du capital)",
+      "depends_on": [
+        "choix_forme_juridique"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "designation_dirigeants",
+      "groupe": "g1_associes_dirigeants",
+      "nom": "Désigner les dirigeants de la société",
+      "input": "Forme juridique retenue, liste des associés, qui dirigera la société, avec quels pouvoirs et pour combien de temps",
+      "description": "Désignation du président (obligatoire en SAS) et, si souhaité, d'un directeur général ou d'un comité, avec la durée de leurs fonctions. Produit : identité et mandats des dirigeants, repris dans les statuts, l'annonce légale, la déclaration de non-condamnation et le dossier d'immatriculation.",
+      "details_pratiques": "En SAS, le président représente la société à l'égard des tiers ; il peut être une personne physique ou morale, associé ou non. Les statuts fixent sa durée de mandat, sa rémunération et les éventuelles limites de ses pouvoirs. Les premiers dirigeants sont nommés dans les statuts (ou par une décision séparée jointe au dossier). Pour chaque dirigeant : identité complète, filiation et pièce d'identité (réutilisées pour la déclaration de non-condamnation). Le régime social du dirigeant dépend de la forme juridique. Dans Wink : page « Dirigeants ».",
+      "administration_liee": null,
+      "source_legale": "Code de commerce, art. L.227-6 (président de SAS) ; art. L.227-5 (liberté statutaire)",
+      "depends_on": [
+        "choix_forme_juridique",
+        "associes_apports_capital"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "redaction_statuts",
+      "groupe": "g2_statuts_capital",
+      "nom": "Rédiger le projet de statuts (non signé)",
+      "input": "Forme, dénomination, siège, objet, durée et exercice, associés, apports et capital, dirigeants, plus les choix de rédaction (gouvernance, majorités, cession des actions)",
+      "description": "Rédaction du projet de statuts, non signé : identité de la société, capital et apports, dirigeants, fonctionnement et règles de cession des actions. Produit : le projet de statuts, nécessaire pour ouvrir le compte de dépôt et évaluer les apports en nature, puis complété après le dépôt des fonds.",
+      "details_pratiques": "Mentions obligatoires : forme, durée, dénomination, siège, objet, montant du capital. Le reste est libre en SAS et constitue les vrais choix de rédaction : gouvernance, majorités des décisions collectives, agrément, préemption, inaliénabilité, exclusion, etc. À ce stade, les informations du dépôt de fonds (dépositaire, date, certificat) ne sont pas encore connues : elles sont complétées à l'étape de signature. Dans Wink : service Statuts SAS (pré-validation des données, contrôle des règles de validité, validation avant génération).",
+      "administration_liee": null,
+      "source_legale": "Code de commerce, art. L.210-2 (mentions obligatoires) ; art. L.227-5 (liberté statutaire) ; art. L.227-9 (décisions collectives)",
+      "depends_on": [
+        "choix_forme_juridique",
+        "choix_nom_societe",
+        "choix_domiciliation",
+        "definition_objet_social",
+        "associes_apports_capital",
+        "designation_dirigeants"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "ouverture_compte_depot",
+      "groupe": "g2_statuts_capital",
+      "nom": "Ouvrir le compte de dépôt du capital (banque ou notaire)",
+      "input": "Projet de statuts non signé, pièce d'identité et justificatif de domicile de chaque associé, justificatif de domiciliation du siège",
+      "description": "Ouverture, auprès d'une banque ou d'un notaire, du compte sur lequel les apports en numéraire sont bloqués jusqu'à l'immatriculation. Produit : le compte de dépôt (identité et adresse du dépositaire, numéro de compte), repris dans les statuts.",
+      "details_pratiques": "Seuls une banque ou un notaire peuvent recevoir ces fonds (la Caisse des dépôts ne les reçoit plus depuis le 1er juin 2021). Les banques en ligne le proposent à distance. Le compte est provisoire : il ne sert qu'à bloquer le capital jusqu'au Kbis. Délai d'ouverture très variable, de quelques jours à plusieurs semaines : c'est souvent l'étape la plus longue, à lancer sans attendre.",
+      "administration_liee": "Banque (y compris en ligne) ou notaire",
+      "source_legale": null,
+      "depends_on": [
+        "redaction_statuts"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "evaluation_apports_nature",
+        "pacte_fondateurs"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Attestation d'ouverture du compte de dépôt (banque ou notaire)"
+    },
+    {
+      "id": "evaluation_apports_nature",
+      "groupe": "g2_statuts_capital",
+      "nom": "Faire évaluer les apports en nature (commissaire aux apports ou dispense)",
+      "input": "Description et valeur proposée des biens apportés (matériel, propriété intellectuelle, etc.), projet de statuts",
+      "description": "Si un associé apporte autre chose que de l'argent, l'apport doit être évalué : désignation d'un commissaire aux apports, ou dispense si les seuils légaux le permettent. Produit : le rapport du commissaire aux apports (date du rapport, désignation) ou le constat de dispense, à mentionner dans les statuts.",
+      "details_pratiques": "En SAS, les associés peuvent se dispenser de commissaire aux apports si aucun apport en nature ne dépasse 30 000 € et si le total des apports en nature ne dépasse pas la moitié du capital. Sans dispense, le rapport doit exister avant la signature des statuts : le commissaire est désigné à l'unanimité des futurs associés, ou par ordonnance du tribunal. Étape sans objet si tous les apports sont en numéraire ou en industrie.",
+      "administration_liee": "Commissaire aux apports (inscrit sur la liste des commissaires aux comptes) ou tribunal de commerce selon le mode de désignation",
+      "source_legale": "Code de commerce, art. L.227-1 (dispense de commissaire aux apports en SAS) ; art. D.227-3",
+      "depends_on": [
+        "redaction_statuts"
+      ],
+      "applicable_if": {
+        "a_apport_en_nature": true
+      },
+      "bloquant": true,
+      "parallele_avec": [
+        "ouverture_compte_depot",
+        "pacte_fondateurs"
+      ],
+      "recommande_avant": [
+        "signature_statuts"
+      ],
+      "preuve_requise": true,
+      "preuve_attendue": "Rapport du commissaire aux apports, ou décision de dispense signée par les associés"
+    },
+    {
+      "id": "depot_capital_certificat",
+      "groupe": "g2_statuts_capital",
+      "nom": "Déposer le capital et obtenir le certificat du dépositaire",
+      "input": "Compte de dépôt ouvert, apports en numéraire de chaque associé (au moins la moitié du capital en numéraire libérée)",
+      "description": "Chaque associé verse son apport en numéraire sur le compte de dépôt, puis le dépositaire délivre le certificat de dépôt des fonds. Produit : le certificat (date, dépositaire, montant total et part de chaque associé), mentionné dans les statuts définitifs et exigé dans le dossier d'immatriculation.",
+      "details_pratiques": "Au moins la moitié des apports en numéraire doit être libérée à la création ; le solde dans un délai de 5 ans. Les fonds doivent être déposés dans les 8 jours de leur réception. Le certificat est en général délivré sous 12 à 48 h ouvrées ; il mentionne la dénomination, l'adresse du siège, le montant total déposé et la part versée par chaque associé : ces informations doivent concorder avec les statuts. Les fonds restent bloqués jusqu'à l'immatriculation.",
+      "administration_liee": "Banque ou notaire dépositaire",
+      "source_legale": "Code de commerce, art. L.225-3 (libération d'au moins la moitié des apports en numéraire, solde sous 5 ans) ; art. L.225-5 (dépôt des fonds)",
+      "depends_on": [
+        "ouverture_compte_depot"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Certificat du dépositaire des fonds"
+    },
+    {
+      "id": "signature_statuts",
+      "groupe": "g2_statuts_capital",
+      "nom": "Compléter et signer les statuts définitifs",
+      "input": "Projet de statuts complété avec le certificat de dépôt (dépositaire, date, montant), rapport du commissaire aux apports le cas échéant, nomination des premiers dirigeants",
+      "description": "Compléter les statuts avec les informations du dépôt de fonds, puis les faire signer par tous les associés. Produit : les statuts signés (lieu, date, nombre d'exemplaires), point de départ de l'annonce légale, de la DBE et du dossier.",
+      "details_pratiques": "Les statuts doivent mentionner le dépositaire, la date et le montant déposés : ils se signent donc après le certificat de dépôt (et après le rapport du commissaire aux apports, s'il y en a un). Signature de chaque associé avec la mention « lu et approuvé », en personne ou par mandataire muni d'un pouvoir spécial. Acte sous seing privé par défaut ; acte notarié uniquement en cas d'apport immobilier.",
+      "administration_liee": null,
+      "source_legale": null,
+      "depends_on": [
+        "depot_capital_certificat"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Statuts signés par tous les associés"
+    },
+    {
+      "id": "pacte_fondateurs",
+      "groupe": "g2_statuts_capital",
+      "nom": "Rédiger et signer le pacte de fondateurs",
+      "input": "Statuts (projet ou version définitive), répartition du capital entre associés fondateurs et investisseurs éventuels, accord entre cofondateurs sur le vesting, la gouvernance et les règles de sortie",
+      "description": "Rédaction d'un contrat privé entre associés fondateurs qui complète les statuts : vesting, clauses de sortie, gouvernance, engagements. Produit : le pacte signé, idéalement en même temps que les statuts.",
+      "details_pratiques": "Aucune obligation légale. Le pacte reprend les données de la société (dénomination, forme, objet, capital, nombre d'actions, siège, répartition entre fondateurs et investisseurs) et cite le numéro d'article des statuts sur la libre cessibilité des actions : il se prépare donc à partir du projet de statuts, dont il doit rester cohérent (organe de gouvernance, cessions). Le préambule du modèle Bpifrance cite aussi le SIREN, inconnu avant l'immatriculation : à compléter après le Kbis ou à indiquer « en cours d'immatriculation ». À signer de préférence avant la DBE : un pacte qui donne un pouvoir de contrôle peut faire d'un associé un bénéficiaire effectif. Dans Wink : service Pacte de fondateurs.",
+      "administration_liee": null,
+      "source_legale": "Code de commerce, art. L.227-5 (liberté statutaire en SAS) ; art. L.227-13 (inaliénabilité, durée maximale 10 ans)",
+      "depends_on": [
+        "redaction_statuts"
+      ],
+      "applicable_if": {
+        "nb_cofondateurs_gte": 2
+      },
+      "bloquant": false,
+      "parallele_avec": [
+        "ouverture_compte_depot",
+        "evaluation_apports_nature"
+      ],
+      "recommande_avant": [
+        "declaration_beneficiaires_effectifs"
+      ],
+      "preuve_requise": true,
+      "preuve_attendue": "Pacte de fondateurs signé"
+    },
+    {
+      "id": "annonce_legale",
+      "groupe": "g3_pieces_dossier",
+      "nom": "Publier l'avis de constitution dans un journal d'annonces légales",
+      "input": "Statuts signés (forme, dénomination, capital, siège, objet, durée, dirigeants)",
+      "description": "Publication de l'avis de constitution dans un journal habilité du département du siège, puis récupération de l'attestation de parution. Produit : l'attestation de parution, exigée dans le dossier d'immatriculation.",
+      "details_pratiques": "Publication payante : forfait fixé par arrêté, identique chez tous les journaux et plateformes habilités (199 € HT pour une SAS en métropole en 2026). À faire après la signature des statuts. Dans Wink : l'avis est rédigé (mentions de l'article R.210-4) et validé par l'entrepreneur, qui choisit un journal habilité et dépose l'attestation de parution ; la transmission au journal n'est pas automatisée.",
+      "administration_liee": "Journal d'annonces légales (JAL) habilité du département du siège",
+      "source_legale": "Code de commerce, art. R.210-4 (mentions de l'avis de constitution)",
+      "depends_on": [
+        "signature_statuts"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "declaration_beneficiaires_effectifs",
+        "declarations_non_condamnation"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Attestation de parution de l'annonce légale"
+    },
+    {
+      "id": "declaration_beneficiaires_effectifs",
+      "groupe": "g3_pieces_dossier",
+      "nom": "Déclarer les bénéficiaires effectifs (DBE)",
+      "input": "Répartition du capital et des droits de vote dans les statuts signés, identité des personnes concernées, dirigeants (en cas de repli)",
+      "description": "Identification et déclaration des personnes physiques qui contrôlent réellement la société. Produit : la déclaration (DBE) jointe au dossier d'immatriculation.",
+      "details_pratiques": "Est bénéficiaire effectif toute personne physique qui détient, directement ou indirectement, plus de 25 % du capital ou des droits de vote, ou qui exerce un pouvoir de contrôle par un autre moyen (par exemple un pacte d'associés). Si personne ne dépasse 25 %, le représentant légal est déclaré par défaut. À la création, la DBE est déposée via le guichet unique avec la demande d'immatriculation (ou dans les 15 jours suivant l'immatriculation si elle n'a pas pu être jointe). Frais : 19,33 € en 2026. Dans Wink : DBE guidée avec contrôle de cohérence avec les statuts.",
+      "administration_liee": "Greffe du tribunal de commerce, via le guichet unique des formalités d'entreprises",
+      "source_legale": "Code monétaire et financier, art. L.561-46 et suivants",
+      "depends_on": [
+        "signature_statuts"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "annonce_legale",
+        "declarations_non_condamnation"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Formulaire de déclaration des bénéficiaires effectifs (DBE) complété"
+    },
+    {
+      "id": "declarations_non_condamnation",
+      "groupe": "g3_pieces_dossier",
+      "nom": "Établir la déclaration de non-condamnation de chaque dirigeant",
+      "input": "Identité complète de chaque dirigeant (nom, prénoms, date et lieu de naissance, adresse) et filiation (noms et prénoms des parents)",
+      "description": "Déclaration sur l'honneur, signée par chaque dirigeant, de non-condamnation et de filiation. Produit : une déclaration signée par dirigeant, jointe au dossier d'immatriculation.",
+      "details_pratiques": "Concerne les dirigeants (président, directeur général…), jamais les associés simples. Elle contient l'identité du déclarant et sa filiation, rien sur les statuts : elle peut être préparée dès que les dirigeants sont désignés. Une fausse déclaration est sanctionnée pénalement.",
+      "administration_liee": "Auto-déclaration, jointe au dossier du guichet unique",
+      "source_legale": "Code de commerce, art. A.123-51",
+      "depends_on": [
+        "designation_dirigeants"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [
+        "annonce_legale",
+        "declaration_beneficiaires_effectifs"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Déclarations de non-condamnation signées de chaque dirigeant"
+    },
+    {
+      "id": "controle_dossier_avant_depot",
+      "groupe": "g3_pieces_dossier",
+      "nom": "Constituer le dossier complet et contrôler sa cohérence",
+      "input": "Statuts signés, certificat de dépôt, attestation de parution, DBE, déclarations de non-condamnation, justificatif du siège, pièce d'identité des dirigeants, décision de nomination des dirigeants si elle est séparée",
+      "description": "Rassemblement de toutes les pièces en un dossier prêt à déposer, avec vérification de leur cohérence. Produit : le dossier complet, y compris la déclaration M0 renseignée.",
+      "details_pratiques": "Pièces habituelles : formulaire M0, statuts signés, décision de nomination des dirigeants (si elle n'est pas dans les statuts), attestation de parution de l'annonce légale, certificat du dépositaire, rapport du commissaire aux apports le cas échéant, justificatif d'occupation du siège, pièce d'identité et déclaration de non-condamnation des dirigeants, document relatif aux bénéficiaires effectifs, autorisations sectorielles pour une activité réglementée. Un dossier incomplet ou incohérent entre ses pièces est la principale cause de rejet. Dans Wink : contrôleur de cohérence pré-dépôt.",
+      "administration_liee": null,
+      "source_legale": null,
+      "depends_on": [
+        "signature_statuts",
+        "annonce_legale",
+        "declaration_beneficiaires_effectifs",
+        "declarations_non_condamnation",
+        "choix_domiciliation"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "depot_guichet_unique",
+      "groupe": "g4_immatriculation",
+      "nom": "Déposer le dossier sur le guichet unique",
+      "input": "Dossier complet",
+      "description": "Dépôt en ligne du dossier complet sur le guichet unique des formalités d'entreprises. Produit : le dépôt du dossier et son numéro de suivi.",
+      "details_pratiques": "Dépôt exclusivement en ligne : le guichet unique est la seule voie depuis le 1er janvier 2023. Les frais d'immatriculation au RCS (33,83 € en 2026) et de DBE se règlent en ligne au dépôt ; l'annonce légale se paie séparément, au journal. Un récépissé de dépôt est délivré.",
+      "administration_liee": "INPI (procedures.inpi.fr)",
+      "source_legale": null,
+      "depends_on": [
+        "controle_dossier_avant_depot"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Accusé de réception du dépôt sur le guichet unique"
+    },
+    {
+      "id": "instruction_dossier",
+      "groupe": "g4_immatriculation",
+      "nom": "Suivre l'instruction du dossier et corriger un éventuel rejet",
+      "input": "Dossier transmis, suivi en ligne",
+      "description": "Instruction du dossier par le greffe, puis immatriculation au RCS. En cas de rejet ou de demande de pièces, correction et nouveau dépôt. Produit : l'immatriculation de la société.",
+      "details_pratiques": "Une fois le dossier validé, le guichet unique le transmet automatiquement à l'INSEE, aux services fiscaux et aux organismes sociaux, sans action de l'entrepreneur. Surveiller l'état du dossier et ses e-mails : les rejets viennent le plus souvent de pièces manquantes, d'incohérences entre le formulaire et les justificatifs, ou d'erreurs sur la DBE. Le délai final dépend du greffe. Dans Wink : diagnostic et correction guidée en cas de rejet.",
+      "administration_liee": "Greffe du tribunal de commerce compétent",
+      "source_legale": null,
+      "depends_on": [
+        "depot_guichet_unique"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "obtention_kbis",
+      "groupe": "g4_immatriculation",
+      "nom": "Obtenir le Kbis",
+      "input": "Immatriculation validée",
+      "description": "Récupération de l'extrait Kbis, carte d'identité légale de la société, qui prouve son existence. Produit : le Kbis, avec le numéro SIREN.",
+      "details_pratiques": "Délivré par le greffe du tribunal de commerce, pas par le guichet unique ni par l'INPI, en général quelques jours ouvrés après un dossier complet. Il est téléchargeable depuis l'espace du greffe. Il est exigé par la banque pour débloquer le capital et par la plupart des partenaires. Dans Wink : notification automatique de disponibilité du Kbis.",
+      "administration_liee": "Greffe du tribunal de commerce",
+      "source_legale": null,
+      "depends_on": [
+        "instruction_dossier"
+      ],
+      "applicable_if": {},
+      "bloquant": true,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Extrait Kbis"
+    },
+    {
+      "id": "deblocage_capital_compte_pro",
+      "groupe": "g5_apres_immatriculation",
+      "nom": "Débloquer le capital et ouvrir le compte professionnel",
+      "input": "Kbis, certificat de dépôt des fonds",
+      "description": "Présentation du Kbis au dépositaire pour transférer les fonds du compte de dépôt vers le compte courant professionnel de la société. Produit : capital disponible sur le compte définitif de la société.",
+      "details_pratiques": "Le dépositaire ne libère les fonds que sur présentation du Kbis. Le compte définitif remplace le compte de dépôt provisoire (il peut être ouvert dans la même banque). Le solde non libéré du capital doit être appelé dans les 5 ans.",
+      "administration_liee": "Banque ou notaire dépositaire",
+      "source_legale": null,
+      "depends_on": [
+        "obtention_kbis"
+      ],
+      "applicable_if": {},
+      "bloquant": false,
+      "parallele_avec": [
+        "registres_legaux",
+        "controles_administratifs_post_kbis",
+        "souscription_assurances"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "registres_legaux",
+      "groupe": "g5_apres_immatriculation",
+      "nom": "Ouvrir les registres légaux de la société",
+      "input": "Statuts signés, Kbis, liste des associés et des actions",
+      "description": "Ouverture du registre des mouvements de titres (avec les comptes individuels d'associés) et mise en place du suivi des décisions des associés. Produit : registres ouverts, avec les souscriptions initiales inscrites.",
+      "details_pratiques": "Obligatoires pour toute SAS, mais non exigés pour l'immatriculation. Le registre des mouvements de titres prouve qui détient quelles actions : son absence ou ses lacunes bloquent une levée de fonds (audit juridique). Les décisions des associés (approbation des comptes, nominations…) sont constatées par procès-verbaux, à conserver dans un registre. Support papier ou électronique.",
+      "administration_liee": "Interne à la société (non déposé)",
+      "source_legale": "Code de commerce, art. L.228-1 et R.228-8 (registre des mouvements de titres)",
+      "depends_on": [
+        "obtention_kbis",
+        "signature_statuts"
+      ],
+      "applicable_if": {},
+      "bloquant": false,
+      "parallele_avec": [
+        "deblocage_capital_compte_pro",
+        "controles_administratifs_post_kbis",
+        "souscription_assurances"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "controles_administratifs_post_kbis",
+      "groupe": "g5_apres_immatriculation",
+      "nom": "Vérifier les notifications administratives et ouvrir l'espace professionnel impots.gouv.fr",
+      "input": "Kbis, e-mails et courriers de l'INSEE, de l'URSSAF et du service des impôts des entreprises (SIE)",
+      "description": "Vérification des informations notifiées après l'immatriculation (SIREN, SIRET, code APE, affiliation du dirigeant, régime fiscal) et ouverture de l'espace professionnel en ligne des impôts. Produit : informations d'identification contrôlées et compte fiscal en ligne ouvert.",
+      "details_pratiques": "Le SIREN figure sur le Kbis ; l'avis de situation de l'INSEE (SIRET, code APE) peut arriver quelques jours à quelques semaines après. Toute erreur se corrige gratuitement auprès de l'INSEE. L'affiliation du dirigeant aux organismes sociaux est transmise automatiquement par le guichet unique : l'entrepreneur contrôle la notification d'affiliation (URSSAF), qui arrive séparément. L'espace professionnel impots.gouv.fr sert ensuite aux déclarations de TVA et d'impôt sur les sociétés.",
+      "administration_liee": "INSEE, URSSAF, service des impôts des entreprises (SIE)",
+      "source_legale": null,
+      "depends_on": [
+        "obtention_kbis"
+      ],
+      "applicable_if": {},
+      "bloquant": false,
+      "parallele_avec": [
+        "deblocage_capital_compte_pro",
+        "registres_legaux",
+        "souscription_assurances"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": false,
+      "preuve_attendue": null
+    },
+    {
+      "id": "souscription_assurances",
+      "groupe": "g5_apres_immatriculation",
+      "nom": "Souscrire les assurances obligatoires et utiles",
+      "input": "Kbis, activité et secteur de la société",
+      "description": "Souscription des assurances liées à l'activité. Produit : contrats et attestations d'assurance.",
+      "details_pratiques": "La responsabilité civile professionnelle est obligatoire pour les professions réglementées (droit, santé, bâtiment, immobilier…), fortement recommandée pour les autres. Dans les activités réglementées, une attestation d'assurance peut être exigée avant l'immatriculation ou le démarrage : voir l'étape « Définir l'activité ». Dans Wink : orientation sectorielle vers les assurances obligatoires.",
+      "administration_liee": "Assureur, selon les exigences sectorielles",
+      "source_legale": null,
+      "depends_on": [
+        "obtention_kbis"
+      ],
+      "applicable_if": {},
+      "bloquant": false,
+      "parallele_avec": [
+        "deblocage_capital_compte_pro",
+        "registres_legaux",
+        "controles_administratifs_post_kbis"
+      ],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Attestation d'assurance"
+    },
+    {
+      "id": "option_ir",
+      "groupe": "g5_apres_immatriculation",
+      "nom": "Décider de l'option pour l'impôt sur le revenu (facultatif)",
+      "input": "Répartition du capital et des droits de vote, dirigeants et leur foyer fiscal, projet de levée de fonds",
+      "description": "La société est à l'impôt sur les sociétés (IS) par défaut. Elle peut, sous conditions, opter pour l'impôt sur le revenu (IR) pour 5 exercices au plus. Produit : la décision, et la lettre d'option si l'IR est choisi.",
+      "details_pratiques": "Conditions : société non cotée de moins de 5 ans, moins de 50 salariés, chiffre d'affaires ou total de bilan inférieur à 10 M€, au moins 50 % du capital et des droits de vote détenus par des personnes physiques, au moins 34 % détenus par les dirigeants et leur foyer fiscal. L'option se notifie par écrit au service des impôts dans les 3 premiers mois de l'exercice, avec l'accord de tous les associés ; un état de suivi est joint chaque année. Après une sortie anticipée du régime, une nouvelle option n'est plus possible. Une startup qui prévoit des BSPCE ou une levée de fonds reste en pratique à l'IS.",
+      "administration_liee": "Service des impôts des entreprises (SIE)",
+      "source_legale": "Code général des impôts, art. 239 bis AB",
+      "depends_on": [
+        "obtention_kbis"
+      ],
+      "applicable_if": {
+        "droits_de_vote_dirigeants_foyer_fiscal_gt": 34
+      },
+      "bloquant": false,
+      "parallele_avec": [],
+      "recommande_avant": [],
+      "preuve_requise": true,
+      "preuve_attendue": "Copie de la notification d'option au service des impôts"
+    }
+  ],
+  "flux_de_donnees": {
+    "forme_juridique": {
+      "produit_par": "choix_forme_juridique",
+      "utilise_par": [
+        "associes_apports_capital",
+        "designation_dirigeants",
+        "redaction_statuts",
+        "annonce_legale",
+        "pacte_fondateurs"
+      ]
+    },
+    "denomination_et_sigle": {
+      "produit_par": "choix_nom_societe",
+      "utilise_par": [
+        "redaction_statuts",
+        "ouverture_compte_depot",
+        "annonce_legale",
+        "declaration_beneficiaires_effectifs",
+        "pacte_fondateurs",
+        "depot_marque"
+      ]
+    },
+    "siege_greffe_justificatif": {
+      "produit_par": "choix_domiciliation",
+      "utilise_par": [
+        "redaction_statuts",
+        "ouverture_compte_depot",
+        "annonce_legale",
+        "controle_dossier_avant_depot",
+        "pacte_fondateurs"
+      ]
+    },
+    "objet_duree_exercice": {
+      "produit_par": "definition_objet_social",
+      "utilise_par": [
+        "redaction_statuts",
+        "annonce_legale",
+        "pacte_fondateurs",
+        "souscription_assurances"
+      ]
+    },
+    "associes_capital_apports": {
+      "produit_par": "associes_apports_capital",
+      "utilise_par": [
+        "designation_dirigeants",
+        "redaction_statuts",
+        "ouverture_compte_depot",
+        "evaluation_apports_nature",
+        "depot_capital_certificat",
+        "annonce_legale",
+        "declaration_beneficiaires_effectifs",
+        "pacte_fondateurs",
+        "option_ir"
+      ]
+    },
+    "dirigeants_identite_mandats": {
+      "produit_par": "designation_dirigeants",
+      "utilise_par": [
+        "redaction_statuts",
+        "annonce_legale",
+        "declarations_non_condamnation",
+        "controle_dossier_avant_depot",
+        "declaration_beneficiaires_effectifs",
+        "option_ir"
+      ]
+    },
+    "projet_statuts": {
+      "produit_par": "redaction_statuts",
+      "utilise_par": [
+        "ouverture_compte_depot",
+        "evaluation_apports_nature",
+        "pacte_fondateurs"
+      ]
+    },
+    "compte_depot_coordonnees": {
+      "produit_par": "ouverture_compte_depot",
+      "utilise_par": [
+        "depot_capital_certificat",
+        "signature_statuts"
+      ]
+    },
+    "rapport_ou_dispense_apports_nature": {
+      "produit_par": "evaluation_apports_nature",
+      "producteur_conditionnel": true,
+      "utilise_par": [
+        "signature_statuts"
+      ]
+    },
+    "certificat_depot_fonds": {
+      "produit_par": "depot_capital_certificat",
+      "utilise_par": [
+        "signature_statuts",
+        "controle_dossier_avant_depot",
+        "deblocage_capital_compte_pro"
+      ]
+    },
+    "statuts_signes": {
+      "produit_par": "signature_statuts",
+      "utilise_par": [
+        "annonce_legale",
+        "declaration_beneficiaires_effectifs",
+        "controle_dossier_avant_depot",
+        "registres_legaux"
+      ]
+    },
+    "attestation_parution": {
+      "produit_par": "annonce_legale",
+      "utilise_par": [
+        "controle_dossier_avant_depot"
+      ]
+    },
+    "document_dbe": {
+      "produit_par": "declaration_beneficiaires_effectifs",
+      "utilise_par": [
+        "controle_dossier_avant_depot"
+      ]
+    },
+    "declarations_non_condamnation": {
+      "produit_par": "declarations_non_condamnation",
+      "utilise_par": [
+        "controle_dossier_avant_depot"
+      ]
+    },
+    "dossier_complet": {
+      "produit_par": "controle_dossier_avant_depot",
+      "utilise_par": [
+        "depot_guichet_unique"
+      ]
+    },
+    "kbis_et_siren": {
+      "produit_par": "obtention_kbis",
+      "utilise_par": [
+        "deblocage_capital_compte_pro",
+        "registres_legaux",
+        "controles_administratifs_post_kbis",
+        "souscription_assurances",
+        "option_ir"
+      ]
+    }
+  },
+  "points_ouverts": [
+    {
+      "id": "siren_dans_preambule_pacte",
+      "statut": "tranche_correction_differee",
+      "constat": "Le préambule du modèle Bpifrance du pacte cite le SIREN, attribué seulement à l'immatriculation. Une société en formation n'en a pas.",
+      "decision": "Le pacte lie les associés et se signe avant l'immatriculation : sa dépendance ne change pas (pacte_fondateurs dépend de redaction_statuts). Le texte du préambule sera corrigé plus tard (« à immatriculer au RCS de X » sans SIREN)."
+    },
+    {
+      "id": "statuts_donnees_depot",
+      "statut": "tranche_correction_differee",
+      "constat": "Le générateur de statuts demande les informations du dépôt de fonds (dépositaire, date, numéro de compte), connues seulement après redaction_statuts.",
+      "decision": "La roadmap garde deux étapes : redaction_statuts (projet remis à la banque) puis signature_statuts (document définitif). Ce sont des redirections vers la même page de rédaction ; un mode « projet » du générateur est une amélioration future."
+    },
+    {
+      "id": "noeuds_conditionnels",
+      "statut": "tranche",
+      "constat": "Le moteur ne marque pas automatiquement « non nécessaire » un nœud masqué par applicable_if : tout nœud qui en dépendrait resterait verrouillé.",
+      "decision": "Aucun nœud conditionnel n'apparaît dans depends_on ; l'ordre est porté par recommande_avant."
+    },
+    {
+      "id": "operateurs_moteur",
+      "statut": "a_corriger_dans_roadmap_service",
+      "constat": "La condition a_apport_en_nature (nœud evaluation_apports_nature) n'est pas implémentée dans roadmap_service._apply_condition : un opérateur inconnu est évalué « toujours satisfait », donc l'étape s'affiche pour tout le monde. Dans la même fonction, droits_de_vote_dirigeants_foyer_fiscal_gt teste « > 34 » alors que la doctrine dit « 34 % au moins » (capital et droits de vote).",
+      "decision": "Le JSON porte les bonnes conditions. Il faut implémenter a_apport_en_nature (project_associates.type_apport = 'nature') et corriger le seuil de l'option IR (>= 34, ou un opérateur _gte)."
+    }
+  ],
+  "reperes_pratiques": {
+    "cout_total_realiste": "Environ 250 à 300 € de formalités obligatoires en 2026 : immatriculation RCS 33,83 €, DBE 19,33 €, annonce légale 199 € HT pour une SAS en métropole (hors domiciliation, accompagnement, dépôt de marque et frais bancaires)",
+    "delai_moyen": "Le compte de dépôt (de quelques jours à plusieurs semaines) est en général l'étape la plus longue ; l'immatriculation elle-même prend quelques jours ouvrés si le dossier est complet",
+    "point_de_blocage_principal": "Rejets du guichet unique dus à des pièces manquantes, à des incohérences entre le formulaire et les justificatifs, ou à des erreurs sur la DBE"
+  }
+}

@@ -41,6 +41,11 @@ class RoadmapNode(Base):
     # roadmap_service._evaluate_applicable_if), pas de schéma fixe ici.
     applicable_if: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     bloquant: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Preuve : seules certaines étapes appellent un justificatif (récépissé, Kbis...).
+    # `preuve_attendue` dit à l'entrepreneur quoi déposer. Lus en live par
+    # roadmap_service._row_to_read (pas figés dans node_snapshot).
+    preuve_requise: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    preuve_attendue: Mapped[str | None] = mapped_column(Text, nullable=True)
     parallele_avec: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, server_default=text("'{}'"))
     recommande_avant: Mapped[list[str]] = mapped_column(ARRAY(String), nullable=False, server_default=text("'{}'"))
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="draft")

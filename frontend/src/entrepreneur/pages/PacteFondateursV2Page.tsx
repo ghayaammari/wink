@@ -18,11 +18,14 @@ import {
   type SectionStateRead,
 } from "../api/documentGenerationApi"
 import { getAssociates, updateAssociateFondateur, type ProjectAssociateRead } from "../api/projectApi"
+import { downloadDocument } from "../api/documentVaultApi"
+import { useCopilotPageContext } from "../context/CopilotContext"
+import { openBlobInNewTab } from "../utils/blobDownload"
 import PacteDocumentPreviewV2 from "../components/pacteFondateursV2/PacteDocumentPreviewV2"
 import PacteFoundersSelectionV2 from "../components/pacteFondateursV2/PacteFoundersSelectionV2"
 import PacteSectionFormV2 from "../components/pacteFondateursV2/PacteSectionFormV2"
+import AbandonRedactionButton from "../components/AbandonRedactionButton"
 import PacteGuardrailNotice from "../components/pacteFondateurs/PacteGuardrailNotice"
-import PacteFondateurCopilotWidget from "../pacteFondateurCopilot/PacteFondateurCopilotWidget"
 import PacteWelcomeStep from "../components/pacteFondateurs/PacteWelcomeStep"
 import type { MyProjectOutletContext } from "./MyProjectLayout"
 
@@ -58,11 +61,10 @@ type Phase = "welcome" | "loading" | "founders_selection" | "in_progress" | "fin
  * mécanismes d'explication IA construits successivement (icône par titre de
  * clause, historique des sections déjà rédigées, copilot) — retour "jury"
  * de l'utilisateur : trop de chemins concurrents pour une même action,
- * panneau gauche surchargé. Les 2 premiers sont retirés ; le copilot
- * (déjà existant, plus riche) reste l'unique point d'entrée, à la fois pour
- * les questions libres ET pour l'explication automatique poussée à chaque
- * nouvelle section (voir `copilotClauseContexte` et
- * PacteFondateurCopilotWidget.tsx).
+ * panneau gauche surchargé. Les 2 premiers sont retirés. Le Floating Copilot
+ * global est désormais le seul point d'entrée visible ; l'ancien widget Pacte
+ * et son client sont conservés dans leur dossier comme solution de secours,
+ * mais ne sont plus montés sur cette page.
  */
 export default function PacteFondateursV2Page() {
   const { accessToken } = useAuth()
@@ -80,6 +82,8 @@ export default function PacteFondateursV2Page() {
   const [error, setError] = useState<string | null>(null)
 
   const [generatedDocument, setGeneratedDocument] = useState<GeneratedDocumentRead | null>(null)
+  // « Ouvrir <fichier>.pdf » : fetch des octets avant ouverture de l'onglet.
+  const [isOpeningDocument, setIsOpeningDocument] = useState(false)
 
   async function refreshPreview() {
     if (!accessToken) return
@@ -201,6 +205,25 @@ export default function PacteFondateursV2Page() {
     }
   }
 
+  /** Annulation definitive de la redaction (28/09/2026).
+   *
+   *
+   * Distinct de `handleRestart` : `restart` vide les reponses mais garde la
+   * ligne de session, donc meme `session_id` et meme conversation de copilot
+   * rattachee. `abandon` supprime la session ; le parcours repart vierge et le
+   * `session_id` change, ce qui evite qu'un abandon soit confondu avec une
+   * simple reprise.
+   *
+   * Un document deja genere reste dans le coffre-fort : c'est un acte accompli,
+   * pas une ebauche. Le composant de confirmation le dit. */
+  function handleAbandon() {
+    if (!accessToken) return
+    setCurrentSection(null)
+    setPhase("welcome")
+    setGuardrailDetail(null)
+    refreshPreview()
+  }
+
   async function handleFinalize() {
     if (!accessToken) return
     setError(null)
@@ -216,33 +239,49 @@ export default function PacteFondateursV2Page() {
     }
   }
 
-  // Contexte transmis au copilot (service 1.1.13, categorie 3) -- seulement
-  // pendant la redaction d'une section active, jamais en dehors (welcome,
-  // selection des fondateurs, finalisation) : le copilot répond alors sur le
-  // pacte en general, sans clause precise en tete. `variables` (nom
-  // technique + libelle) filtre les types jamais visibles utilisateur
-  // (reference_croisee, auto_*) -- memes exclusions que le formulaire de
-  // section lui-meme, voir ClauseVariable dans documentGenerationApi.ts.
-  // Le nom technique est necessaire (pas seulement le libelle) : voir la
-  // docstring de buildSuggestions() dans PacteFondateurCopilotWidget.tsx --
-  // sans lui, le LLM devait deviner nom_variable et se trompait.
+  /**
+   * « Ouvrir <fichier>.pdf » après la génération : passe par la route
+   * authentifiée du coffre-fort, PAS par `secure_url`.
+   *
+   * `secure_url` est l'URL de livraison CDN de Cloudinary pour une ressource
+   * `raw`, et Cloudinary bloque par défaut la livraison publique des PDF
+   * depuis avril 2024 ("Restricted media types") : le navigateur y
+   * répondait « Cette page n'est pas disponible pour le moment ». Le
+   * coffre-fort télécharge déjà ses fichiers par l'endpoint
+   * `…/documents/{id}/download`, qui régénère une URL signée
+   * (`cloudinary_service.build_signed_raw_url`) et sert les octets avec son
+   * propre `Content-Disposition` — même chemin ici, pour un seul
+   * téléchargement et une régression impossible. (Même correctif que
+   * StatutsSasPage : les deux pages sont des forks sur ce point.)
+   */
+  async function handleOpenDocument() {
+    if (!accessToken || !generatedDocument) return
+    setError(null)
+    setIsOpeningDocument(true)
+    try {
+      await openBlobInNewTab(
+        () => downloadDocument(accessToken, project.id, generatedDocument.document_id),
+        generatedDocument.original_filename,
+      )
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Impossible d'ouvrir le document généré.")
+    } finally {
+      setIsOpeningDocument(false)
+    }
+  }
+
+  // Clause active utilisee uniquement pour alimenter le contexte partage du
+  // Floating Copilot. L'ancien widget Pacte et son client historique ne sont
+  // plus montes, mais leurs fichiers restent disponibles pour le secours.
   const clauseEnCours = phase === "in_progress" && currentSection?.statut === "en_cours" ? currentSection.clause : null
-  const copilotClauseContexte = clauseEnCours
-    ? {
-        code_clause: clauseEnCours.code_clause,
-        titre_clause: clauseEnCours.titre_clause,
-        variables: clauseEnCours.variables_requises
-          .filter((v) => v.type !== "reference_croisee" && !v.type.startsWith("auto_"))
-          .map((v) => ({ nom: v.nom, libelle: v.libelle })),
-        // AJOUT (27/09/2026, service 1.1.15) — nécessaires pour que le
-        // widget puisse pousser automatiquement une explication de CETTE
-        // clause (POST .../auto-explication, voir sa docstring). documentType
-        // constant ici, mais gardé explicite plutôt que codé en dur dans le
-        // widget : celui-ci n'a pas à connaître DOCUMENT_TYPE de cette page.
-        documentType: DOCUMENT_TYPE,
-        codeSection: currentSection?.code_section ?? "",
-      }
-    : null
+  useCopilotPageContext({
+    topic: DOCUMENT_TYPE,
+    domain: "contract",
+    document_type: DOCUMENT_TYPE,
+    document_session_id: currentSection?.session_id ?? null,
+    section_code: currentSection?.code_section ?? null,
+    clause_code: clauseEnCours?.code_clause ?? null,
+  })
 
   return (
     // Même exemption de largeur/hauteur que v1 — voir "pacte-fondateurs-v2"
@@ -301,6 +340,21 @@ export default function PacteFondateursV2Page() {
           </div>
         )}
 
+        {/* Annulation possible DANS le parcours. Le bouton « Recrer » qui suit
+            n'apparait qu'APRÈS generation : sans celui-ci, un utilisateur a
+            mi-parcours n'avait aucune sortie (28/09/2026). */}
+        {phase === "in_progress" && currentSection && (
+          <AbandonRedactionButton
+            accessToken={accessToken}
+            projectId={project.id}
+            documentType={DOCUMENT_TYPE}
+            documentDejaGenere={currentSection.document_deja_genere}
+            nbReponses={currentSection.position ?? 0}
+            onAnnule={handleAbandon}
+            className="mb-4 block text-xs font-medium text-gray-400 underline underline-offset-2 transition hover:text-red-600"
+          />
+        )}
+
         {phase === "in_progress" && currentSection?.statut === "complete" && !currentSection.document_deja_genere && (
           <div className="flex flex-col gap-3 rounded-lg border border-green-200 bg-green-50 p-4">
             <p className="text-sm text-green-800">
@@ -321,14 +375,15 @@ export default function PacteFondateursV2Page() {
         {phase === "finalized" && generatedDocument && (
           <div className="flex flex-col gap-2 rounded-lg border border-green-200 bg-green-50 p-4">
             <p className="text-sm text-green-800">Le pacte de fondateurs a été généré avec succès.</p>
-            <a
-              href={generatedDocument.secure_url}
-              target="_blank"
-              rel="noreferrer"
-              className="self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <button
+              type="button"
+              disabled={isOpeningDocument}
+              onClick={handleOpenDocument}
+              className="self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Ouvrir {generatedDocument.original_filename}
-            </a>
+              {isOpeningDocument ? "Ouverture…" : `Ouvrir ${generatedDocument.original_filename}`}
+            </button>
           </div>
         )}
       </div>
@@ -337,11 +392,9 @@ export default function PacteFondateursV2Page() {
         <PacteDocumentPreviewV2 pdfBlob={pdfBlob} isLoading={isPreviewLoading} />
       </div>
 
-      {/* Montee une seule fois, en dehors du bloc conditionne par `phase` --
-          voir la docstring de PacteFondateurCopilotWidget pour le pourquoi
-          (etat ouvert/ferme + scroll ne doivent pas se reinitialiser a
-          chaque changement de phase). */}
-      <PacteFondateurCopilotWidget projectId={project.id} clauseContexte={copilotClauseContexte} />
+      {/* Le Floating Copilot global est monte par DashboardLayout. L'ancien
+          widget Pacte est conserve dans son dossier pour la periode de
+          secours, mais n'est plus monte sur cette page. */}
     </div>
   )
 }
