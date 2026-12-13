@@ -1,7 +1,6 @@
 # Wink — Contexte du projet (état réellement implémenté)
 
-> Plateforme d'accompagnement de l'écosystème startup français (entrepreneurs, chercheurs, investisseurs), propulsée par l'IA générative.
-> **Ce fichier ne décrit que ce qui existe dans le code** (audit du 06/10/2026). Il ne contient aucun service planifié. Journal détaillé par service : `docs/documentation-implementation.md`. Décisions : `docs/DECISIONS.md`.
+> Plateforme d'accompagnement de l'écosystème startup français (entrepreneurs, chercheurs, investisseurs), propulsée par l'IA générative. **Ce fichier ne décrit que ce qui existe dans le code** (audit du 06/10/2026). Il ne contient aucun service planifié. Journal détaillé par service : `docs/documentation-implementation.md`. Décisions : `docs/DECISIONS.md`.
 
 ---
 
@@ -18,7 +17,7 @@ Wink est développé dans le cadre d'un **projet de stage** sur le thème *« L'
 ## 2. Stack technique (en place)
 
 | Couche | Technologie |
-|---|---|
+| --- | --- |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, react-router-dom v7, react-pdf, `@react-oauth/google` |
 | Backend | FastAPI, SQLAlchemy, Alembic (migrations) |
 | Base de données | PostgreSQL via Supabase, avec embeddings (table `content_embeddings`) |
@@ -59,6 +58,7 @@ Règles : un dossier par acteur (`models/`, `routes/`, `services/`, `schemas/`),
 ### 4.2 Entrepreneur
 
 **Onboarding et projet (I0)**
+
 - **0.0.2 Présentation de l'idée** : texte libre ou import PDF avec extraction automatique (VLM puis LLM), champs extraits à relire dans `project_field_values`.
 - **0.0.3 Questions contextuelles** : secteur, cofondateurs et levée, technologies et proposition de valeur, localisation, vitrine publique (logo, site).
 - **0.0.4 Profil entrepreneur** : table de liaison utilisateur ↔ projets ; le contenu métier vit dans le projet. Page « Mon projet » : informations générales, légales, équipe et capital, dirigeants, vitrine publique.
@@ -67,6 +67,7 @@ Règles : un dossier par acteur (`models/`, `routes/`, `services/`, `schemas/`),
 - **Coffre-fort documentaire** : documents versionnés (liste, téléchargement, historique de versions).
 
 **Création juridique (I1)**
+
 - **1.1.2 Disponibilité du nom** : vérification croisée dénomination (Recherche d'Entreprises) et marque (INPI), historique des vérifications, intégrée au plan d'action.
 - **1.1.3 / 1.1.13 Pacte de fondateurs** : moteur de génération guidée avec relecture humaine, complétude des données, copilot d'explication des clauses et articles.
 - **1.1.4 Statuts SAS (v1)** : même moteur, `document_type="statuts"`, pré-validation, règles de validité, agent de validation post-rédaction, numérotation des articles, explications par article.
@@ -75,6 +76,7 @@ Règles : un dossier par acteur (`models/`, `routes/`, `services/`, `schemas/`),
 - **1.1.17 Audit de documents** : cohérence et complétude du pacte et des statuts du coffre-fort (identité, associés, capital, dirigeants, valeurs, contradictions de clauses, obligations documentaires). Contrôles déterministes rapides, puis contrôles LLM, progression en direct, rapport PDF, signalement, historique.
 
 **Conformité et normes (I2, EPIC-03)**
+
 - **3.3.1 Diagnostic RGPD** : profil de données, obligations, diagnostic, score, rapport PDF.
 - **3.3.4 AIPD** : détection du besoin et analyse guidée.
 - **3.3.5 / 3.3.6 Secteur** : détection du secteur, classification et analyse d'écart (gap analysis) par chapitre pour **HealthTech (MDR)** et **FinTech**, avec score et rapport PDF.
@@ -83,6 +85,7 @@ Règles : un dossier par acteur (`models/`, `routes/`, `services/`, `schemas/`),
 - Page « Conformité » : plan de conformité et score agrégé.
 
 **Investissement et réseau**
+
 - **6.6.2 Pitch deck personnalisé** : profil pitch, génération de contenu par agent, fichier PPTX de 11 diapositives rendu au téléchargement.
 - **Matching Startup → offres de financement** (côté 6.6.1) : recommandations avec rang, niveau de pertinence et explication, marquage « intéressé », liste des offres intéressantes ; catalogue des offres.
 - **7.7.1 Besoins scientifiques** : création, liste et modification.
@@ -126,7 +129,7 @@ Routes de validation pour textes juridiques, assurances sectorielles, référent
 Collecte à l'avance par scrapers ou API, validation humaine, puis vectorisation (`content_embeddings`).
 
 | Corpus | Sources |
-|---|---|
+| --- | --- |
 | Formes juridiques (SAS, SASU, SARL, EURL, 75 articles du Code de commerce) | Légifrance (API PISTE) |
 | Pacte de fondateurs et statuts | Légifrance, Bpifrance, Bpifrance encyclopédie, Judilibre |
 | Annonce légale | Légifrance, Service-Public, Economie.gouv, Bpifrance, référentiel JAL (actulegales.fr) |

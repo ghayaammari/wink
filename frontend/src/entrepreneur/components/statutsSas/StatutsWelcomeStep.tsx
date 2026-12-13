@@ -6,6 +6,11 @@ interface StatutsWelcomeStepProps {
 
 const inputClass = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
 
+// Masqué (code conservé, non supprimé) sur demande : le double canal de
+// réponse « boutons OU texte libre » n'est plus proposé sur l'écran
+// d'accueil. Passer à `true` pour le ré-afficher tel quel.
+const AFFICHER_CHAMP_TEXTE_LIBRE = false
+
 const EXPLICATION = `Les statuts sont le contrat fondateur de la société : déposés au greffe et
 opposables aux tiers (contrairement au pacte de fondateurs, qui reste
 confidentiel entre associés), ils fixent ce que la loi exige pour
@@ -83,26 +88,28 @@ export default function StatutsWelcomeStep({ onStart }: StatutsWelcomeStepProps)
         </button>
       </div>
 
-      <form onSubmit={handleFreeTextSubmit} className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-gray-700" htmlFor="statuts-welcome-free-text">
-          Ou réponds directement en texte libre
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="statuts-welcome-free-text"
-            className={inputClass}
-            value={freeText}
-            onChange={(e) => setFreeText(e.target.value)}
-            placeholder="ex : oui, c'est parti"
-          />
-          <button
-            type="submit"
-            className="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
-          >
-            Envoyer
-          </button>
-        </div>
-      </form>
+      {AFFICHER_CHAMP_TEXTE_LIBRE && (
+        <form onSubmit={handleFreeTextSubmit} className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-gray-700" htmlFor="statuts-welcome-free-text">
+            Ou réponds directement en texte libre
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="statuts-welcome-free-text"
+              className={inputClass}
+              value={freeText}
+              onChange={(e) => setFreeText(e.target.value)}
+              placeholder="ex : oui, c'est parti"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+            >
+              Envoyer
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }

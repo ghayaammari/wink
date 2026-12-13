@@ -57,7 +57,10 @@ def run_diagnostic(db: Session, user: User, project_id: UUID) -> list[ProjectRgp
     project = get_owned_project(db, user, project_id)
 
     seen_source_ids: list[str] = []
-    tools = build_compliance_agent_tools(db, user, project.id, seen_source_ids)
+    # CORRECTIF du 07/10/2026 : le diagnostic RGPD ne recoit que son propre questionnaire
+    # (voir _build_lire_profil_projet) -- le questionnaire AI Act faisait apparaitre des
+    # obligations AI Act et de faux badges AIPD dans la liste RGPD.
+    tools = build_compliance_agent_tools(db, user, project.id, seen_source_ids, inclure_questionnaire_ai_act=False)
     result = generate_rgpd_obligations(tools)
     candidates = [_to_backend_candidate(candidate, db, seen_source_ids) for candidate in result.obligations]
 

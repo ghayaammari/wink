@@ -21,7 +21,11 @@ from typing import Callable, Literal
 from pydantic import BaseModel, Field
 
 from agents.config.loader import get_llm_config, get_prompts
-from agents.shared.groq_runtime.react_agent_runner import ReactAgentError, run_react_agent
+from agents.shared.groq_runtime.react_agent_runner import (
+    RETRY_AFTER_MAX_DIAGNOSTIC_S,
+    ReactAgentError,
+    run_react_agent,
+)
 
 # Meme raisonnement de garde-fou que healthtech_gap_analysis_service.py :
 # borne le nombre de "super-steps" du graphe (agent <-> tools) pour eviter
@@ -89,6 +93,7 @@ def generate_ai_act_diagnostic(tools: list[Callable]) -> AiActDiagnosticResult:
                 "rapport d'etude de risque, et obligations qui en decoulent."
             ),
             recursion_limit=_RECURSION_LIMIT,
+            retry_after_max_s=RETRY_AFTER_MAX_DIAGNOSTIC_S,
         )
     except ReactAgentError as exc:
         raise AiActAgentError(str(exc)) from exc

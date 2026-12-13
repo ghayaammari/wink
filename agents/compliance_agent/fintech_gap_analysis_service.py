@@ -16,7 +16,11 @@ from typing import Callable
 from pydantic import BaseModel, Field
 
 from agents.config.loader import get_llm_config, get_prompts
-from agents.shared.groq_runtime.react_agent_runner import ReactAgentError, run_react_agent
+from agents.shared.groq_runtime.react_agent_runner import (
+    RETRY_AFTER_MAX_DIAGNOSTIC_S,
+    ReactAgentError,
+    run_react_agent,
+)
 
 _RECURSION_LIMIT = 15
 
@@ -61,6 +65,7 @@ def generate_gap_analysis(tools: list[Callable]) -> GapAnalysisResult:
             response_format=GapAnalysisResult,
             task_message="Etablis le diagnostic d'ecart FinTech (obligations applicables) pour ce projet.",
             recursion_limit=_RECURSION_LIMIT,
+            retry_after_max_s=RETRY_AFTER_MAX_DIAGNOSTIC_S,
         )
     except ReactAgentError as exc:
         raise FintechGapAnalysisError(str(exc)) from exc

@@ -24,7 +24,11 @@ from typing import Callable, Literal
 from pydantic import BaseModel
 
 from agents.config.loader import get_llm_config, get_prompts
-from agents.shared.groq_runtime.react_agent_runner import ReactAgentError, run_react_agent
+from agents.shared.groq_runtime.react_agent_runner import (
+    RETRY_AFTER_MAX_DIAGNOSTIC_S,
+    ReactAgentError,
+    run_react_agent,
+)
 
 _RECURSION_LIMIT = 6
 
@@ -59,6 +63,7 @@ def detect_sector(tools: list[Callable]) -> SectorDetectionResult:
             response_format=SectorDetectionResult,
             task_message="Détecte le secteur réglementé (healthtech/fintech/aucun) de ce projet.",
             recursion_limit=_RECURSION_LIMIT,
+            retry_after_max_s=RETRY_AFTER_MAX_DIAGNOSTIC_S,
         )
     except ReactAgentError as exc:
         raise SectorDetectionAgentError(str(exc)) from exc

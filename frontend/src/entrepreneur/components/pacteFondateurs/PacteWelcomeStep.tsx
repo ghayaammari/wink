@@ -6,6 +6,11 @@ interface PacteWelcomeStepProps {
 
 const inputClass = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
 
+// Masqué (code conservé, non supprimé) sur demande : le double canal de
+// réponse « boutons OU texte libre » n'est plus proposé sur l'écran
+// d'accueil. Passer à `true` pour le ré-afficher tel quel.
+const AFFICHER_CHAMP_TEXTE_LIBRE = false
+
 const EXPLICATION = `Un pacte de fondateurs (ou pacte d'associés) est un contrat signé entre les
 associés d'une société, en complément des statuts. Il organise les relations
 entre associés sur des sujets que les statuts ne couvrent pas en détail :
@@ -79,26 +84,28 @@ export default function PacteWelcomeStep({ onStart }: PacteWelcomeStepProps) {
         </button>
       </div>
 
-      <form onSubmit={handleFreeTextSubmit} className="flex flex-col gap-1.5">
-        <label className="text-xs font-medium text-gray-700" htmlFor="pacte-welcome-free-text">
-          Ou réponds directement en texte libre
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="pacte-welcome-free-text"
-            className={inputClass}
-            value={freeText}
-            onChange={(e) => setFreeText(e.target.value)}
-            placeholder="ex : oui, c'est parti"
-          />
-          <button
-            type="submit"
-            className="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
-          >
-            Envoyer
-          </button>
-        </div>
-      </form>
+      {AFFICHER_CHAMP_TEXTE_LIBRE && (
+        <form onSubmit={handleFreeTextSubmit} className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-gray-700" htmlFor="pacte-welcome-free-text">
+            Ou réponds directement en texte libre
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="pacte-welcome-free-text"
+              className={inputClass}
+              value={freeText}
+              onChange={(e) => setFreeText(e.target.value)}
+              placeholder="ex : oui, c'est parti"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:border-gray-400"
+            >
+              Envoyer
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }
